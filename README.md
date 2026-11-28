@@ -1,0 +1,87 @@
+# UTM Faculty of Computing — Timetable System (Delta Team)
+
+A mobile-first, role-based web application (Single-Page Application architecture using HTML5, CSS3, jQuery AJAX, and Vue 3) that connects to the live UTM TTMS web services (`web_man_webservice_json.cgi` and `auth-admin.php`) to display academic schedules, course catalogs, and faculty venues.
+
+---
+
+## Project Structure
+
+```text
+DELTA_AD_PROJECT/
+├── index.html                      # Unified login page (US001)
+├── README.md                       # Setup, run instructions & 3-role testing guide
+├── admin/
+│   └── admin_dashboard.html        # Academic Office Admin dashboard
+├── lecturer/
+│   └── lecturer_dashboard.html     # Lecturer dashboard
+├── student/
+│   └── student_dashboard.html      # Student dashboard
+├── css/
+│   ├── login.css                   # Login UI & vector SVG styling
+│   └── dashboard.css               # Shared dashboard, drawer & table styling
+└── js/
+    ├── login.js                    # Two-step TTMS authentication & role routing
+    ├── logout.js                   # Session guard, route protection & logout modal (US002)
+    └── dashboard.js                # Vue 3 app & live TTMS AJAX data fetching
+```
+
+## How to Run the System
+1. Open the DELTA_AD_PROJECT folder in Visual Studio Code.
+
+2. Right-click index.html and select Open with Live Server (starts a local server at http://127.0.0.1:5500/index.html).
+
+3. Open Command Prompt (Win + R → cmd) and launch an isolated Chrome testing window with CORS disabled:
+DOS
+start chrome --user-data-dir="C:\ChromeDevSession" --disable-web-security
+(If start chrome is not recognized, run "C:\Program Files\Google\Chrome\Application\chrome.exe" --user-data-dir="C:\ChromeDevSession" --disable-web-security instead.)
+
+4. Paste http://127.0.0.1:5500/index.html into the address bar of that new Chrome window.
+
+### How to Test All 3 User Roles
+## Student Role (student/student_dashboard.html)
+1. Login Credentials:
+- Username: A16CS4016
+- Password: 201608M10112
+
+2. Expected Behavior:
+- Authenticates via entity=authentication and checks auth-admin.php (returns non-admin).
+- Automatically redirects to student/student_dashboard.html with Role: Student.
+- Displays My Academic Overview, Today’s Schedule, My Timetable / Faculty Timetable, Courses, and Venues.
+
+## Admin Role (admin/admin_dashboard.html)
+1. Login Credentials:
+- Username: 12085
+- Password: S808323
+
+2. Expected Behavior:
+- Authenticates 12085 via entity=authentication, then passes the session_id to auth-admin.php.
+- Because 12085 holds administrative privileges on the live TTMS server, auth-admin.php returns an elevated Admin session_id and automatically routes to admin/admin_dashboard.html with Role: Admin.
+- Displays Faculty of Computing Overview, Clash Detection Status, Room & Time-Slot Utilization, and faculty-wide tables.
+
+## Lecturer Role (lecturer/lecturer_dashboard.html)
+Because test account 12085 (S808323) is registered with Admin privileges on UTM's live TTMS server, logging in normally with 12085 automatically elevates the session to Admin. To test the Lecturer dashboard interface:
+
+1. Log in first using 12085 / S808323 so you have a valid live session_id.
+
+2. Open Chrome DevTools (F12) → Console tab (type allow pasting and press Enter if Chrome prompts you).
+
+3. Run the following snippet to switch the active session role from Admin to Lecturer(type in Chrome console tab):
+JavaScript
+const s = JSON.parse(sessionStorage.getItem("ttms_session"));
+s.userRole = "Lecturer";
+sessionStorage.setItem("ttms_session", JSON.stringify(s));
+sessionStorage.setItem("userRole", "Lecturer");
+window.location.href = "../lecturer/lecturer_dashboard.html";
+Expected Behavior:
+
+4. Loads lecturer/lecturer_dashboard.html with Role: Lecturer and fetches personal teaching courses via entity=pensyarah_subjek.
+
+### Alternative Way to Switch from Admin to Lecturer (Via Application Tab)
+
+1. Press **`F12`** to open Chrome DevTools and click the **Application** tab at the top.
+2. In the left sidebar under **Storage**, expand **Session Storage** and click `http://127.0.0.1:5500`.
+3. Double-click the **Value** column for both keys below and change `"Admin"` to `"Lecturer"`:
+   * **`userRole`:** Change `Admin` to `Lecturer`
+   * **`ttms_session`:** Change `"userRole":"Admin"` to `"userRole":"Lecturer"`
+4. Press **`Enter`** to save each edit.
+5. Change the URL path in the address bar from `admin/admin_dashboard.html` to `lecturer/lecturer_dashboard.html` (or refresh the page after updating the URL).
