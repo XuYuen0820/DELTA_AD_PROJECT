@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UTM Faculty of Computing — Timetable System</title>
+  <link rel="stylesheet" href="css/login.css" />
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+</head>
+<body>
+  <div class="mobile-shell">
+    <div class="hero-pattern"></div>
+
+   
+    <header class="hero-header">
+      <div class="top-brand-bar">
+        <div class="utm-badge">UTM</div>
+        <div class="brand-text">
+          <span class="utm-title">UTM</span>
+          <span class="utm-sub">UNIVERSITI TEKNOLOGI MALAYSIA</span>
+        </div>
+        <div class="system-divider"></div>
+
+        <div class="cal-logo-box" aria-hidden="true">
+          <div class="cal-logo-top"></div>
+          <div class="cal-logo-body">
+            <span class="cal-t">T</span>
+            <div class="cal-grid">
+              <i></i><i></i><i></i>
+              <i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
+        <div class="system-name">
+          <span class="sys-main">IMETABLE</span>
+          <span class="sys-sub">S Y S T E M</span>
+        </div>
+      </div>
+
+      <div class="faculty-heading">
+        <h1>FACULTY OF<br />COMPUTING</h1>
+      </div>
+    </header>
+
+    
+    <section class="login-section">
+      <div class="login-card">
+        <form id="login-form" novalidate>
+          <div class="input-pill" id="pill-username">
+            <span class="input-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="8" r="4"></circle>
+                <path d="M4 20c0-4 4-6 8-6s8 2 8 6"></path>
+              </svg>
+            </span>
+            <input
+              type="text"
+              id="username"
+              placeholder="Username (Matric / Staff ID)"
+              autocomplete="username"
+            />
+            <span class="error-badge hidden" id="badge-username">!</span>
+          </div>
+
+          <div class="input-pill" id="pill-password" style="margin-bottom: 1.35rem;">
+            <span class="input-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+              </svg>
+            </span>
+            <input
+              type="password"
+              id="password"
+              placeholder="Password"
+              autocomplete="current-password"
+            />
+            <button type="button" id="toggle-pw-btn" class="toggle-pw-btn">Show</button>
+            <span class="error-badge hidden" id="badge-password" style="margin-left: 6px;">!</span>
+          </div>
+
+          <button type="submit" id="btn-login" class="btn-login">Login</button>
+        </form>
+      </div>
+    </section>
+
+    <div id="bottom-toast" class="bottom-toast toast-error hidden"></div>
+  </div>
+
+  <script src="js/login.js"></script>
+</body>
+</html>

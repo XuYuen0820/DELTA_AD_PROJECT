@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — UTM Timetable System</title>
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+</head>
+<body id="dashboardApp">
+  <div class="mobile-shell">
+    
+    <div v-if="drawerOpen" class="drawer-backdrop" v-on:click="closeDrawer"></div>
+    <aside v-if="drawerOpen" class="sidebar-drawer">
+      <div>
+        <button type="button" class="drawer-close-btn" v-on:click="closeDrawer" aria-label="Close Menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+
+        <h2 class="drawer-welcome">Welcome, {{ userName }}!</h2>
+
+        <ul class="drawer-menu">
+          <li v-for="item in authorizedMenuItems" v-bind:key="item.label">
+            <a
+              href="#"
+              v-bind:class="{ 'active-link': activePage === item.label }"
+              v-on:click.prevent="navigateModule(item.label)"
+            >
+              {{ item.label }}
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <button type="button" class="drawer-logout-btn" v-on:click="triggerLogout">
+        Logout
+      </button>
+    </aside>
+
+    
+    <header class="app-topbar">
+      <button type="button" class="icon-btn" v-on:click="openDrawer" aria-label="Open Navigation">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="topbar-brand">
+        <div class="utm-circle">UTM</div>
+        <span class="topbar-utm">UTM</span>
+        <div class="topbar-sys">
+          <span>TIMETABLE</span>
+          <span>SYSTEM</span>
+        </div>
+      </div>
+
+      <div class="profile-avatar" v-bind:title="userName + ' (' + userRole + ')'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="8" r="4"></circle>
+          <path d="M4 20c0-4 4-6 8-6s8 2 8 6"></path>
+        </svg>
+      </div>
+    </header>
+
+   
+    <nav class="sub-navbar">
+      <button type="button" class="nav-back" v-on:click="goBack">&lt; Back</button>
+      <span class="nav-title">{{ activePage }}</span>
+      <button type="button" class="nav-logout" v-on:click="triggerLogout">Logout</button>
+    </nav>
+
+   
+    <main class="dashboard-content">
+      <div class="status-banner">
+        <span><strong>Role:</strong> {{ userRole }} | <strong>Session:</strong> {{ sesi }}-{{ semester }}</span>
+        <span>{{ isLoadingData ? 'Loading...' : dataSourceNote }}</span>
+      </div>
+
+     
+      <div v-if="activePage === 'My Dashboard'">
+        <section class="section-block">
+          <h3 class="section-heading">Announcement</h3>
+          <p class="announcement-text">“Academic Office Admin Mode Active”</p>
+        </section>
+
+        <section class="overview-card">
+          <div class="overview-card-label">Faculty of Computing Overview</div>
+          <div class="overview-semester">Semester {{ semester }} - {{ sesi }}</div>
+          <div class="overview-stats">
+            <div class="stat-item">
+              <strong>{{ coursesList.length }}</strong>
+              <span>Active Courses</span>
+            </div>
+            <div class="stat-item">
+              <strong>{{ totalCredits }}</strong>
+              <span>Total Credits</span>
+            </div>
+            <div class="stat-item">
+              <strong>{{ venuesList.length }}</strong>
+              <span>FC Venues</span>
+            </div>
+          </div>
+          <svg class="overview-watermark" width="120" height="120" viewBox="0 0 24 24" fill="#ffffff">
+            <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z"></path>
+            <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"></path>
+          </svg>
+        </section>
+
+        <section class="section-block">
+          <h3 class="section-heading">Clash Detection Status</h3>
+          <div class="white-card">
+            <div class="card-top-row">
+              <span class="pill-badge-amber">Attention Required</span>
+              <span class="day-label">Live Audit</span>
+            </div>
+            <div class="course-title">2 Potential Venue / Time-Slot Clashes</div>
+            <div class="meta-line">
+              <span>⚠️</span>
+              <span>N28 Bilik Kuliah 3 &amp; Makmal 1</span>
+            </div>
+            <button type="button" class="btn-card-action" style="margin-top:0.65rem;" v-on:click="navigateModule('Timetable')">
+              View Clash Information
+            </button>
+          </div>
+        </section>
+
+        <section class="white-card">
+          <div class="card-top-row">
+            <h3 class="section-heading" style="margin:0;">Room &amp; Time-Slot Utilization</h3>
+            <span class="pill-badge-green">78%</span>
+          </div>
+          <div class="quality-row">
+            <div class="progress-track">
+              <div class="progress-fill" style="width: 78%;"></div>
+            </div>
+            <span class="quality-pct">78%</span>
+            <span class="quality-note">Across {{ venuesList.length }} FC Venues</span>
+          </div>
+          <button type="button" class="btn-card-action" v-on:click="navigateModule('Venues')">
+            View Venue Utilization Table
+          </button>
+        </section>
+
+        <section class="section-block">
+          <h3 class="section-heading">Quick Access</h3>
+          <div class="quick-grid">
+            <button type="button" class="quick-tile" v-on:click="navigateModule('Venues')">
+              <strong>🏫 Room Utilization</strong>
+              <small>{{ venuesList.length }} venues</small>
+            </button>
+            <button type="button" class="quick-tile" v-on:click="navigateModule('Courses')">
+              <strong>📊 Course Workload</strong>
+              <small>{{ coursesList.length }} subjects</small>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      
+      <div v-if="activePage === 'Timetable'">
+        <div class="filter-bar">
+          <div class="filter-row-2col">
+            <select v-model="selectedDayFilter" class="filter-select">
+              <option value="ALL">All Days (Sun–Thu)</option>
+              <option value="1">Sunday</option>
+              <option value="2">Monday</option>
+              <option value="3">Tuesday</option>
+              <option value="4">Wednesday</option>
+              <option value="5">Thursday</option>
+            </select>
+            <input
+              type="text"
+              v-model="searchQuery"
+              class="search-input"
+              placeholder="Filter course / venue..."
+            >
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Day / Time</th>
+                <th>Course</th>
+                <th>Sec</th>
+                <th>Venue</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(slot, idx) in filteredTimetable" v-bind:key="idx">
+                <td>
+                  <span class="day-badge">{{ slot.dayName }}</span><br>
+                  <small>{{ slot.timeLabel }}</small>
+                </td>
+                <td>
+                  <span class="code-pill">{{ slot.kod_subjek }}</span><br>
+                  <span>{{ slot.nama_subjek }}</span>
+                </td>
+                <td>{{ slot.seksyen }}</td>
+                <td><strong>{{ slot.kod_ruang }}</strong></td>
+              </tr>
+              <tr v-if="filteredTimetable.length === 0">
+                <td colspan="4" class="empty-state">No timetable slots match your filter.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+     
+      <div v-if="activePage === 'Courses'">
+        <div class="filter-bar">
+          <input
+            type="text"
+            v-model="searchQuery"
+            class="search-input"
+            placeholder="Search by Course Code or Name..."
+          >
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Code</th>
+                <th>Course Name</th>
+                <th>Cr.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(course, index) in filteredCourses" v-bind:key="course.kod_subjek + index">
+                <td>{{ index + 1 }}</td>
+                <td><span class="code-pill">{{ course.kod_subjek }}</span></td>
+                <td>{{ course.nama_subjek }}</td>
+                <td>{{ course.kredit || 3 }}</td>
+              </tr>
+              <tr v-if="filteredCourses.length === 0">
+                <td colspan="4" class="empty-state">No matching courses found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+     
+      <div v-if="activePage === 'Venues'">
+        <div class="filter-bar">
+          <input
+            type="text"
+            v-model="searchQuery"
+            class="search-input"
+            placeholder="Search by Room Code or Venue Name..."
+          >
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Room Code</th>
+                <th>Venue Name</th>
+                <th>Cap.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(venue, index) in filteredVenues" v-bind:key="venue.kod_ruang + index">
+                <td>{{ index + 1 }}</td>
+                <td><span class="code-pill">{{ venue.kod_ruang }}</span></td>
+                <td>{{ venue.nama_ruang }}</td>
+                <td>{{ venue.kapasiti || '-' }}</td>
+              </tr>
+              <tr v-if="filteredVenues.length === 0">
+                <td colspan="4" class="empty-state">No matching venues found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <div class="bottom-navy-bar"></div>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="../js/logout.js"></script>
+  <script src="../js/dashboard.js"></script>
+</body>
+</html>
