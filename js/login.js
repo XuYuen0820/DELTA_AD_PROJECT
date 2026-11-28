@@ -58,7 +58,6 @@ function handleLogin() {
   const userID = $("#username").val().trim();
   const password = $("#password").val().trim();
 
-  
   if (!userID || !password) {
     if (!userID) {
       $("#pill-username").addClass("input-error");
@@ -74,7 +73,7 @@ function handleLogin() {
 
   setLoading(true);
 
-  
+  // Step 1: Standard TTMS Authentication
   $.ajax({
     type: "GET",
     url: TTMS_CGI_URL,
@@ -87,7 +86,6 @@ function handleLogin() {
       const parsed = parseJsonSafe(response);
       const authData = Array.isArray(parsed) ? parsed[0] : parsed;
 
-      
       if (!authData || !authData.session_id) {
         setLoading(false);
         $("#password").val("");
@@ -98,8 +96,15 @@ function handleLogin() {
       }
 
       const baseSessionId = authData.session_id;
+      const standardRole = detectStandardRole(userID, authData);
 
-      
+      // Students ("Pelajar FSKSM" / Matric ID) go straight to Student dashboard
+      if (standardRole === "Student") {
+        completeLogin(baseSessionId, "Student", userID, authData);
+        return;
+      }
+
+      // Step 2: Check Admin Elevation ONLY for Staff / Lecturer accounts
       $.ajax({
         type: "GET",
         url: ADMIN_AUTH_URL,
@@ -111,13 +116,11 @@ function handleLogin() {
           if (adminData && adminData.session_id) {
             completeLogin(adminData.session_id, "Admin", userID, authData);
           } else {
-            const standardRole = detectStandardRole(userID, authData);
-            completeLogin(baseSessionId, standardRole, userID, authData);
+            completeLogin(baseSessionId, "Lecturer", userID, authData);
           }
         },
         error: function () {
-          const standardRole = detectStandardRole(userID, authData);
-          completeLogin(baseSessionId, standardRole, userID, authData);
+          completeLogin(baseSessionId, "Lecturer", userID, authData);
         }
       });
     },
