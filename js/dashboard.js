@@ -54,6 +54,8 @@ const dashboardApp = Vue.createApp({
    
       sesi: "2026/2027",
       semester: 1,
+      sessemList: [], 
+      selectedSessem: "",
 
       
       isLoadingData: false,
@@ -269,8 +271,10 @@ const dashboardApp = Vue.createApp({
         success: (res) => {
           const list = this.parseJsonSafe(res);
           if (Array.isArray(list) && list.length > 0) {
+            this.sessemList = list.slice(0, 10);        
             this.sesi = list[0].sesi || this.sesi;
             this.semester = list[0].semester || this.semester;
+            this.selectedSessem = this.sesi + "-" + this.semester;
           }
           this.fetchCoursesAndVenues();
           this.fetchTimetable();
@@ -283,25 +287,33 @@ const dashboardApp = Vue.createApp({
       });
     },
 
-    fetchCoursesAndVenues() {
-      
+    fetchCourses() {
       $.ajax({
         type: "GET",
         url: TTMS_CGI_URL,
-        data: $.param({
-          entity: "subjek",
-          sesi: this.sesi,
-          semester: this.semester
-        }),
+        data: $.param({ entity: "subjek", sesi: this.sesi, semester: this.semester }),
         success: (res) => {
           const parsed = this.parseJsonSafe(res);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            this.coursesList = parsed.slice(0, 40);
-          } else {
-            this.loadFallbackDatasets();
-          }
+          this.coursesList = Array.isArray(parsed) ? parsed : [];   // 没有数据就是空，不要用假数据
+        },
+        error: () => {
+          this.coursesList = [];
         }
       });
+    },
+
+    onSessemChange() {
+      const parts = this.selectedSessem.split("-");   // ["2026/2027", "1"]
+      this.sesi = parts[0];
+      this.semester = parts[1];
+      this.searchQuery = "";
+      this.coursesList = [];
+      this.fetchCourses();
+    },
+
+    fetchCoursesAndVenues() {
+      
+      this.fetchCourses();
 
       
       $.ajax({

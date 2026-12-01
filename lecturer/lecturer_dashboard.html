@@ -233,6 +233,17 @@
       
       <div v-if="activePage === 'Courses'">
         <div class="filter-bar">
+          <div>
+          <label class="filter-label" style="display:block;margin:0.05rem 0 0.05rem;font-size:0.85rem;font-weight:700">
+            Semester
+          </label>
+          <select v-model="selectedSessem" v-on:change="onSessemChange" class="filter-select" style="margin-bottom:0.05rem;">
+            <option v-for="s in sessemList" v-bind:key="s.sesi + s.semester" v-bind:value="s.sesi + '-' + s.semester">
+              {{ s.sesi }} - Semester {{ s.semester }}
+            </option>
+          </select>
+          </div>
+          
           <input
             type="text"
             v-model="searchQuery"
@@ -240,6 +251,7 @@
             placeholder="Search by Course Code or Name..."
           >
         </div>
+        <div style="padding:0 0.25rem 0.5rem;font-size:0.8rem;">Showing {{ filteredCourses.length }} courses</div>
 
         <div class="table-wrapper">
           <table class="data-table">
@@ -248,7 +260,6 @@
                 <th>#</th>
                 <th>Code</th>
                 <th>Course Name</th>
-                <th>Cr.</th>
               </tr>
             </thead>
             <tbody>
@@ -256,7 +267,6 @@
                 <td>{{ index + 1 }}</td>
                 <td><span class="code-pill">{{ course.kod_subjek }}</span></td>
                 <td>{{ course.nama_subjek }}</td>
-                <td>{{ course.kredit || 3 }}</td>
               </tr>
               <tr v-if="filteredCourses.length === 0">
                 <td colspan="4" class="empty-state">No matching courses found.</td>
