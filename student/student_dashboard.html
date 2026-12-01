@@ -139,6 +139,10 @@
               <strong>📅 Timetable View</strong>
               <small>Personal &amp; Faculty schedule</small>
             </button>
+            <button type="button" class="quick-tile" v-on:click="navigateModule('BasicTimetable')">
+              <strong>⏱️ Basic Timetable</strong>
+              <small>Focused viewer</small>
+            </button>
             <button type="button" class="quick-tile" v-on:click="navigateModule('Courses')">
               <strong>📖 Course Data List</strong>
               <small>{{ coursesList.length }} subjects table</small>

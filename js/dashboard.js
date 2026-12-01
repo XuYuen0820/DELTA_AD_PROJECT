@@ -72,6 +72,7 @@ const dashboardApp = Vue.createApp({
       menuItems: [
         { label: "My Dashboard", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Timetable", roles: ["Student", "Lecturer", "Admin"] },
+        { label: "Basic Timetable", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Courses", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Venues", roles: ["Student", "Lecturer", "Admin"] }
       ]
@@ -168,6 +169,18 @@ const dashboardApp = Vue.createApp({
       this.drawerOpen = false;
     },
     navigateModule(pageName) {
+      if (pageName === "Basic Timetable") {
+        this.drawerOpen = false;
+        window.location.href = "../timetable.html";
+        return;
+      }
+
+      else if (pageName === "BasicTimetable") {
+        this.drawerOpen = false;
+        window.location.href = "../timetable.html";
+        return;
+      }
+
       this.activePage = pageName;
       this.searchQuery = "";
       this.selectedDayFilter = "ALL";

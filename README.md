@@ -9,6 +9,7 @@ A mobile-first, role-based web application (Single-Page Application architecture
 ```text
 DELTA_AD_PROJECT/
 ├── index.html                      # Unified login page (US001)
+├── timetable.html                  # Standalone mobile-first Basic Timetable Viewer
 ├── README.md                       # Setup, run instructions & 3-role testing guide
 ├── admin/
 │   └── admin_dashboard.html        # Academic Office Admin dashboard
@@ -23,6 +24,7 @@ DELTA_AD_PROJECT/
     ├── login.js                    # Two-step TTMS authentication & role routing
     ├── logout.js                   # Session guard, route protection & logout modal (US002)
     └── dashboard.js                # Vue 3 app & live TTMS AJAX data fetching
+    ├── timetable.js                # Logic for the Basic Timetable Viewer
 ```
 
 ## How to Run the System
@@ -85,3 +87,32 @@ Expected Behavior:
    * **`ttms_session`:** Change `"userRole":"Admin"` to `"userRole":"Lecturer"`
 4. Press **`Enter`** to save each edit.
 5. Change the URL path in the address bar from `admin/admin_dashboard.html` to `lecturer/lecturer_dashboard.html` (or refresh the page after updating the URL).
+
+
+
+## Basic Timetable Viewer Feature
+
+In addition to the full dashboards, the system features a dedicated, mobile-first **Basic Timetable Viewer** (`timetable.html`) designed to replicate the clean, day-focused UI of a native mobile calendar app. This page fulfills the case study requirement for personal timetable viewing using the live TTMS JSON service.
+
+### How to Access
+1. Log in using any valid Student or Lecturer account.
+2. Open the side navigation drawer (hamburger menu) or use the "Quick Access" tiles on the dashboard.
+3. Click **Basic Timetable**.
+4. The app will automatically navigate to `timetable.html`.
+
+### Key Features
+- **Day-Focused View:** Users can tap the day selector (Sun–Thu) to instantly filter and view classes for that specific day.
+- **Timeline UI:** Classes are displayed in a clean vertical timeline with a bold start/end time, subject name, lecturer, and room.
+- **Live Data Fetching:** Retrieves data directly from the TTMS `web_man_webservice_json.cgi` service (using `pelajar_subjek` for students and `pensyarah_subjek` for lecturers).
+- **Auto-Scope (Admins/Lecturers):** If an Admin or elevated Lecturer opens this page, they can toggle between "My Schedule" and "Faculty Schedule" to view either personal classes or the entire faculty's timetable.
+
+### Technical Functions (`timetable.js`)
+The `timetable.js` file contains a standalone Vue 3 application. Here is a breakdown of its core functions:
+
+| Function/Method | Description |
+| :--- | :--- |
+| `mergeSlots(rawSlots, courseNameLookup)` | **Core Data Processor:** Takes the flat JSON array of time slots (e.g., Slot 1, Slot 2) from the TTMS API and merges consecutive hours into a single visual block (e.g., "8:00 AM - 9:50 AM"). |
+| `fetchLiveTimetable()` | **AJAX Fetch:** Retrieves live JSON data. It checks the user's role and fetches either the personal timetable (via `pelajar_subjek` / `pensyarah_subjek`) or the faculty timetable (via `jadual_subjek`). |
+| `setScope(scope)` | **Toggle:** Switches the view between "personal" and "faculty" schedules and triggers a re-fetch of the data. |
+| `filteredClasses` (Computed) | **Day Filter:** Automatically filters the fetched timetable array to only display classes where `slot.hari === selectedDay`. |
+| `goBack()` | **Routing:** Safely redirects the user back to their respective dashboard (`student_dashboard.html` or `lecturer_dashboard.html`) based on their session role. |

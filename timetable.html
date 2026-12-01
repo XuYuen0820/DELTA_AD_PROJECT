@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timetable — UTM System</title>
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <style>
+    /* Base Reset */
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { background-color: #030712; min-height: 100vh; display: flex; justify-content: center; align-items: center; }
+    .mobile-shell {
+      position: relative; width: 100%; max-width: 420px; min-height: 100vh;
+      background: #f1f3f6; display: flex; flex-direction: column; overflow-x: hidden;
+    }
+    @media (min-width: 480px) {
+      .mobile-shell { min-height: 780px; max-height: 860px; border-radius: 32px; box-shadow: 0 25px 60px rgba(0,0,0,0.65); border: 2px solid rgba(255,255,255,0.12); overflow: hidden; }
+    }
+
+    .app-topbar {
+      background: linear-gradient(135deg, #262e7a 0%, #0b1129 100%);
+      color: #fff; padding: 1rem 1.25rem 1.65rem; border-bottom-left-radius: 50% 24px;
+      border-bottom-right-radius: 50% 24px; display: flex; align-items: center;
+      justify-content: space-between; position: relative; z-index: 5;
+    }
+    .icon-btn { background: none; border: none; color: #fff; cursor: pointer; display: flex; align-items: center; padding: 0.25rem; }
+    .topbar-brand { display: flex; align-items: center; gap: 0.4rem; }
+    .utm-circle { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #fff; font-size: 0.55rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .topbar-utm { font-size: 1.1rem; font-weight: 900; }
+    .topbar-sys { display: flex; flex-direction: column; border-left: 1px solid rgba(255,255,255,0.35); padding-left: 0.4rem; }
+    .topbar-sys span:first-child { font-size: 0.78rem; font-weight: 800; color: #f59e0b; line-height: 1; }
+    .topbar-sys span:last-child { font-size: 0.4rem; letter-spacing: 2.5px; color: #e2e8f0; }
+    .profile-avatar { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.12); }
+
+    .sub-navbar {
+      background: #fff; margin-top: -14px; padding: 1.25rem 1.15rem 0.75rem;
+      border-bottom-left-radius: 18px; border-bottom-right-radius: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04); position: relative; z-index: 6;
+      display: flex; flex-direction: column; gap: 0.5rem;
+    }
+    .nav-top-row { display: flex; align-items: center; justify-content: space-between; }
+    .nav-back { background: none; border: none; color: #0284c7; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+    .nav-title { font-size: 1rem; font-weight: 800; color: #111827; }
+    .nav-placeholder { width: 40px; }
+
+    .day-selector { display: flex; justify-content: space-between; margin-top: 0.25rem; }
+    .day-btn {
+      background: none; border: none; font-size: 0.85rem; font-weight: 700; color: #64748b;
+      width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;
+    }
+    .day-btn.active { background: #1e3a8a; color: #fff; box-shadow: 0 4px 10px rgba(30, 58, 138, 0.4); }
+
+    .content-area { padding: 1rem 1.15rem 2rem; flex: 1; overflow-y: auto; }
+    .timeline-list { display: flex; flex-direction: column; gap: 0.75rem; }
+    
+    .class-row {
+      display: flex; background: #fff; border-radius: 12px; padding: 1rem;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); align-items: stretch;
+    }
+
+    .class-time {
+      width: 85px; flex-shrink: 0; display: flex; flex-direction: column; padding-top: 0.1rem;
+    }
+    .time-start { font-size: 0.9rem; font-weight: 800; color: #111827; }
+    .time-end { font-size: 0.7rem; font-weight: 600; color: #64748b; margin-top: 0.1rem; }
+
+    .class-divider { width: 3px; background: #2563eb; border-radius: 999px; margin: 0 0.85rem 0 0.25rem; flex-shrink: 0; }
+    .class-details { display: flex; flex-direction: column; gap: 0.15rem; }
+    .class-title { font-size: 0.95rem; font-weight: 800; color: #111827; line-height: 1.2; }
+    .class-lecturer { font-size: 0.78rem; color: #475569; font-weight: 600; }
+    .class-room { font-size: 0.75rem; color: #64748b; font-weight: 500; margin-top: 0.1rem; }
+
+    .empty-state { text-align: center; padding: 2rem; color: #64748b; font-size: 0.9rem; font-weight: 500; }
+    .bottom-navy-bar { height: 32px; background: #102a71; width: 100%; flex-shrink: 0; }
+  </style>
+</head>
+<body id="timetableApp">
+  <div class="mobile-shell">
+    
+    <header class="app-topbar">
+      <button type="button" class="icon-btn" v-on:click="goBack" aria-label="Back">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <div class="topbar-brand">
+        <div class="utm-circle">UTM</div>
+        <span class="topbar-utm">UTM</span>
+        <div class="topbar-sys">
+          <span>TIMETABLE</span><span>SYSTEM</span>
+        </div>
+      </div>
+      <div class="profile-avatar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 4-6 8-6s8 2 8 6"></path></svg>
+      </div>
+    </header>
+
+    <!-- Sub Navbar with Title -->
+    <nav class="sub-navbar">
+      <div class="nav-top-row">
+        <button type="button" class="nav-back" v-on:click="goBack">&lt; Back</button>
+        <span class="nav-title">Timetable</span>
+        <div class="nav-placeholder"></div>
+      </div>
+      
+      <!-- Day Selector Tabs -->
+      <div class="day-selector">
+        <button 
+          v-for="day in weekdays" 
+          :key="day.id"
+          class="day-btn"
+          :class="{ active: selectedDay === day.id }"
+          @click="selectedDay = day.id"
+        >
+          {{ day.label }}
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Timeline Content -->
+    <main class="content-area">
+      
+      <div v-if="isLoadingData" class="empty-state">Fetching live TTMS data...</div>
+
+      <div v-else class="timeline-list">
+        <div v-if="filteredClasses.length === 0" class="empty-state">
+          No classes scheduled for this day.
+        </div>
+
+        <!-- Time is now split into Start and End -->
+        <div v-for="(slot, idx) in filteredClasses" v-bind:key="idx" class="class-row">
+          <div class="class-time">
+            <span class="time-start">{{ slot.timeStart }}</span>
+            <span class="time-end">{{ slot.timeEnd }}</span>
+          </div>
+          <div class="class-divider"></div>
+          <div class="class-details">
+            <div class="class-title">{{ slot.nama_subjek }}</div>
+            <div class="class-lecturer" v-if="slot.lecturer">Dr. {{ slot.lecturer }}</div>
+            <div class="class-room">{{ slot.kod_ruang }}</div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <div class="bottom-navy-bar"></div>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="js/logout.js"></script>
+  <script src="js/timetable.js"></script>
+</body>
+</html>
