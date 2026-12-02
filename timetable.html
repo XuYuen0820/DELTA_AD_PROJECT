@@ -9,14 +9,16 @@
     /* Base Reset */
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
     body { background-color: #030712; min-height: 100vh; display: flex; justify-content: center; align-items: center; }
+    
     .mobile-shell {
       position: relative; width: 100%; max-width: 420px; min-height: 100vh;
-      background: #f1f3f6; display: flex; flex-direction: column; overflow-x: hidden;
+      background: #f1f3f6; display: flex; flex-direction: column; overflow: hidden;
     }
     @media (min-width: 480px) {
-      .mobile-shell { min-height: 780px; max-height: 860px; border-radius: 32px; box-shadow: 0 25px 60px rgba(0,0,0,0.65); border: 2px solid rgba(255,255,255,0.12); overflow: hidden; }
+      .mobile-shell { min-height: 780px; max-height: 860px; border-radius: 32px; box-shadow: 0 25px 60px rgba(0,0,0,0.65); border: 2px solid rgba(255,255,255,0.12); }
     }
 
+    /* Top Bar */
     .app-topbar {
       background: linear-gradient(135deg, #262e7a 0%, #0b1129 100%);
       color: #fff; padding: 1rem 1.25rem 1.65rem; border-bottom-left-radius: 50% 24px;
@@ -32,52 +34,77 @@
     .topbar-sys span:last-child { font-size: 0.4rem; letter-spacing: 2.5px; color: #e2e8f0; }
     .profile-avatar { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.12); }
 
+    /* Sub-Navbar */
     .sub-navbar {
-      background: #fff; margin-top: -14px; padding: 1.25rem 1.15rem 0.75rem;
+      background: #fff; margin-top: -14px; padding: 1rem 1.15rem 1rem;
       border-bottom-left-radius: 18px; border-bottom-right-radius: 18px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.04); position: relative; z-index: 6;
-      display: flex; flex-direction: column; gap: 0.5rem;
+      display: flex; flex-direction: column; gap: 0.75rem;
     }
     .nav-top-row { display: flex; align-items: center; justify-content: space-between; }
     .nav-back { background: none; border: none; color: #0284c7; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
     .nav-title { font-size: 1rem; font-weight: 800; color: #111827; }
-    .nav-placeholder { width: 40px; }
-
-    .day-selector { display: flex; justify-content: space-between; margin-top: 0.25rem; }
-    .day-btn {
-      background: none; border: none; font-size: 0.85rem; font-weight: 700; color: #64748b;
-      width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;
+    
+    /* Month Navigation integrated into Header */
+    .month-nav-bar { display: flex; align-items: center; justify-content: space-between; padding: 0 0.5rem; }
+    .month-name { font-size: 1.05rem; font-weight: 800; color: #1e3a8a; }
+    .month-nav-btn { 
+      background: #f1f5f9; border: 1px solid #cbd5e1; color: #1e3a8a; 
+      width: 32px; height: 32px; border-radius: 50%; cursor: pointer; 
+      display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold;
     }
-    .day-btn.active { background: #1e3a8a; color: #fff; box-shadow: 0 4px 10px rgba(30, 58, 138, 0.4); }
+    .month-nav-btn:hover { background: #e2e8f0; }
 
-    .content-area { padding: 1rem 1.15rem 2rem; flex: 1; overflow-y: auto; }
+    /* Scope Toggle */
+    .scope-toggle { display: flex; background: #e2e8f0; border-radius: 8px; padding: 0.2rem; margin-top: 0.25rem; }
+    .scope-btn {
+      flex: 1; border: none; background: transparent; padding: 0.4rem; font-size: 0.78rem; 
+      font-weight: 700; color: #475569; border-radius: 6px; cursor: pointer; transition: all 0.2s ease;
+    }
+    .scope-btn.active { background: #1e3a8a; color: #fff; }
+
+    /* --- CALENDAR UI --- */
+    .calendar-section { padding: 0 1.15rem 1rem; background: #fff; }
+    
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.2rem; text-align: center; }
+    .cal-day-name { font-size: 0.7rem; font-weight: 700; color: #64748b; margin-bottom: 0.25rem; }
+    
+    .cal-cell {
+      padding: 0.45rem 0; border-radius: 50%; font-size: 0.85rem; font-weight: 600; color: #1e293b;
+      cursor: pointer; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .cal-cell:hover { background: #f1f5f9; }
+    .cal-cell.selected { background: #1e3a8a; color: #fff; box-shadow: 0 4px 10px rgba(30,58,138,0.3); }
+    .cal-cell.empty { cursor: default; }
+    
+    /* Red dot for classes */
+    .class-dot { width: 4px; height: 4px; background: #ef4444; border-radius: 50%; position: absolute; bottom: 4px; }
+    .cal-cell.selected .class-dot { background: #fff; }
+
+    /* --- TIMELINE UI --- */
+    .content-area { flex: 1; overflow-y: auto; background: #1e3a8a; border-top-left-radius: 20px; border-top-right-radius: 20px; padding: 1rem 1.15rem 2rem; }
+    .today-title { color: #1e3a8a; font-size: 1.1rem; font-weight: 800; margin-bottom: 1rem; text-align: center; background: #e2e8f0; padding: 0.4rem; border-radius: 8px; }
+    
     .timeline-list { display: flex; flex-direction: column; gap: 0.75rem; }
     
-    .class-row {
-      display: flex; background: #fff; border-radius: 12px; padding: 1rem;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); align-items: stretch;
-    }
+    .class-row { display: flex; align-items: stretch; }
+    .class-time { width: 75px; flex-shrink: 0; display: flex; flex-direction: column; padding-top: 0.1rem; color: #fff; }
+    .time-start { font-size: 0.95rem; font-weight: 800; }
+    
+    .class-divider { width: 3px; background: rgba(255,255,255,0.4); border-radius: 999px; margin: 0 0.85rem 0 0.25rem; flex-shrink: 0; }
+    .class-details { display: flex; flex-direction: column; gap: 0.15rem; color: #fff; }
+    .class-title { font-size: 1rem; font-weight: 800; line-height: 1.2; }
+    .class-lecturer { font-size: 0.8rem; font-weight: 500; opacity: 0.9; }
+    .class-room { font-size: 0.8rem; font-weight: 600; opacity: 0.9; }
 
-    .class-time {
-      width: 85px; flex-shrink: 0; display: flex; flex-direction: column; padding-top: 0.1rem;
-    }
-    .time-start { font-size: 0.9rem; font-weight: 800; color: #111827; }
-    .time-end { font-size: 0.7rem; font-weight: 600; color: #64748b; margin-top: 0.1rem; }
-
-    .class-divider { width: 3px; background: #2563eb; border-radius: 999px; margin: 0 0.85rem 0 0.25rem; flex-shrink: 0; }
-    .class-details { display: flex; flex-direction: column; gap: 0.15rem; }
-    .class-title { font-size: 0.95rem; font-weight: 800; color: #111827; line-height: 1.2; }
-    .class-lecturer { font-size: 0.78rem; color: #475569; font-weight: 600; }
-    .class-room { font-size: 0.75rem; color: #64748b; font-weight: 500; margin-top: 0.1rem; }
-
-    .empty-state { text-align: center; padding: 2rem; color: #64748b; font-size: 0.9rem; font-weight: 500; }
-    .bottom-navy-bar { height: 32px; background: #102a71; width: 100%; flex-shrink: 0; }
+    .empty-state { text-align: center; padding: 2rem; color: #bfdbfe; font-size: 0.9rem; font-weight: 500; }
+    .bottom-navy-bar { height: 32px; background: #0b1129; width: 100%; flex-shrink: 0; }
   </style>
 </head>
 <body id="timetableApp">
   <div class="mobile-shell">
     
+    <!-- Top Header -->
     <header class="app-topbar">
       <button type="button" class="icon-btn" v-on:click="goBack" aria-label="Back">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -97,53 +124,70 @@
       </div>
     </header>
 
-    <!-- Sub Navbar with Title -->
+    <!-- Sub Navbar (Combined Header & Month Navigator) -->
     <nav class="sub-navbar">
       <div class="nav-top-row">
         <button type="button" class="nav-back" v-on:click="goBack">&lt; Back</button>
         <span class="nav-title">Timetable</span>
-        <div class="nav-placeholder"></div>
+        <div style="width: 40px;"></div>
       </div>
-      
-      <!-- Day Selector Tabs -->
-      <div class="day-selector">
-        <button 
-          v-for="day in weekdays" 
-          :key="day.id"
-          class="day-btn"
-          :class="{ active: selectedDay === day.id }"
-          @click="selectedDay = day.id"
-        >
-          {{ day.label }}
-        </button>
+
+      <!-- Month Navigator moved HERE with more gap -->
+      <div class="month-nav-bar">
+        <button class="month-nav-btn" @click="prevMonth">&lsaquo;</button>
+        <span class="month-name">{{ currentMonthName }} {{ currentYear }}</span>
+        <button class="month-nav-btn" @click="nextMonth">&rsaquo;</button>
+      </div>
+
+      <div v-if="userRole !== 'Student'" class="scope-toggle">
+        <button class="scope-btn" :class="{ active: timetableScope === 'personal' }" @click="setScope('personal')">My Schedule</button>
+        <button class="scope-btn" :class="{ active: timetableScope === 'faculty' }" @click="setScope('faculty')">Faculty Schedule</button>
       </div>
     </nav>
 
+    <!-- Calendar Grid (Just the days) -->
+    <div class="calendar-section">
+      <div class="cal-grid">
+        <!-- Day Headers -->
+        <div class="cal-day-name" v-for="day in ['S','M','T','W','T','F','S']" :key="day">{{ day }}</div>
+        
+        <!-- Calendar Days -->
+        <div 
+          v-for="(day, index) in calendarDays" 
+          :key="index"
+          class="cal-cell"
+          :class="{ empty: !day.date, selected: day.date === selectedDate }"
+          @click="day.date ? selectedDate = day.date : null"
+        >
+          <span v-if="day.date">{{ day.date.getDate() }}</span>
+          <span v-if="day.hasClasses" class="class-dot"></span>
+        </div>
+      </div>
+    </div>
+
     <!-- Main Timeline Content -->
     <main class="content-area">
+      <div class="today-title">Classes on {{ formattedSelectedDate }}</div>
       
       <div v-if="isLoadingData" class="empty-state">Fetching live TTMS data...</div>
-
+      
       <div v-else class="timeline-list">
-        <div v-if="filteredClasses.length === 0" class="empty-state">
-          No classes scheduled for this day.
+        <div v-if="classesForSelectedDate.length === 0" class="empty-state">
+          No classes scheduled for this date.
         </div>
 
-        <!-- Time is now split into Start and End -->
-        <div v-for="(slot, idx) in filteredClasses" v-bind:key="idx" class="class-row">
+        <div v-for="(slot, idx) in classesForSelectedDate" v-bind:key="idx" class="class-row">
           <div class="class-time">
             <span class="time-start">{{ slot.timeStart }}</span>
-            <span class="time-end">{{ slot.timeEnd }}</span>
           </div>
           <div class="class-divider"></div>
           <div class="class-details">
             <div class="class-title">{{ slot.nama_subjek }}</div>
-            <div class="class-lecturer" v-if="slot.lecturer">Dr. {{ slot.lecturer }}</div>
+            <div class="class-lecturer" v-if="slot.lecturer">{{ slot.lecturer }}</div>
             <div class="class-room">{{ slot.kod_ruang }}</div>
           </div>
         </div>
       </div>
-
     </main>
 
     <div class="bottom-navy-bar"></div>
