@@ -7,8 +7,8 @@
   <link rel="stylesheet" href="../css/dashboard.css">
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
 </head>
-<body id="dashboardApp">
-  <div class="mobile-shell">
+<body>
+  <div id="dashboardApp" class="mobile-shell">
     
     <div v-if="drawerOpen" class="drawer-backdrop" v-on:click="closeDrawer"></div>
     <aside v-if="drawerOpen" class="sidebar-drawer">
@@ -89,86 +89,110 @@
         </section>
 
         
-        <section class="overview-card">
-          <div class="overview-card-label">My Academic Overview</div>
-          <div class="overview-semester">Semester {{ semester }} - {{ sesi }}</div>
-          <div class="overview-stats">
-            <div class="stat-item">
-              <strong>{{ coursesList.length }}</strong>
-              <span>Courses Listed</span>
+        
+<section class="overview-card">
+
+    <div class="overview-card-label">
+        My Academic Overview
+    </div>
+
+    <div class="overview-semester">
+        Semester {{ semester }} - {{ sesi }}
+    </div>
+
+    <!-- Academic Summary -->
+    <div class="overview-stats">
+
+        <div class="stat-item">
+            <strong>{{ registeredCourses.length }}</strong>
+            <span>Registered Courses</span>
+        </div>
+
+        <div class="stat-item">
+            <strong>{{ totalCredits }}</strong>
+            <span>Total Credit Hours</span>
+        </div>
+    </div>
+
+    <!-- Expand / Collapse Button -->
+    <button
+        class="expand-courses-btn"
+        @click="showRegisteredCourses = !showRegisteredCourses"
+    >
+        {{ showRegisteredCourses ? 'Hide Registered Courses' : 'View Registered Courses' }}
+
+        <span>
+            {{ showRegisteredCourses ? '▲' : '▼' }}
+        </span>
+    </button>
+
+    <!-- Registered Course Details -->
+    <div v-if="showRegisteredCourses" class="overview-course-list">
+
+        <div class="overview-course-heading">
+            Registered Course Details
+        </div>
+
+        <div
+            v-for="(course, index) in registeredCourses"
+            :key="course.kod_subjek || index"
+            class="overview-course-item"
+        >
+
+            <div class="overview-course-info">
+                <strong>{{ course.kod_subjek }}</strong>
+                <span>{{ course.nama_subjek }}</span>
             </div>
-            <div class="stat-item">
-              <strong>{{ totalCredits }}</strong>
-              <span>Total Credits</span>
+
+            <div class="overview-course-credit">
+                {{ course.kredit }} Credits
             </div>
-            <div class="stat-item">
-              <strong>{{ venuesList.length }}</strong>
-              <span>FC Venues</span>
-            </div>
-          </div>
 
-            <svg class="overview-watermark"
-                viewBox="0 0 180 130"
-                xmlns="http://www.w3.org/2000/svg">
+        </div>
 
-                <g fill="#A5D4F7">
+        <div
+            v-if="registeredCourses.length === 0"
+            class="overview-empty"
+        >
+            No registered courses found.
+        </div>
 
-                    <!-- Lower part of graduation cap -->
-                    <path d="
-                        M43 43
-                        L90 60
-                        L137 43
-                        V78
-                        C137 94 116 105 90 105
-                        C64 105 43 94 43 78
-                        Z
-                    "/>
+    </div>
 
-                    <!-- Top diamond-shaped board -->
-                    <path d="
-                        M8 32
-                        L90 4
-                        L172 32
-                        L90 61
-                        Z
-                    "/>
+    <!-- Existing graduation cap watermark -->
+    <svg class="overview-watermark"
+         viewBox="0 0 180 130"
+         xmlns="http://www.w3.org/2000/svg">
 
-                    <!-- Tassel string -->
-                    <path d="
-                        M27 34
-                        Q20 53 25 79
-                    "
-                    fill="none"
-                    stroke="#A5D4F7"
-                    stroke-width="6"
-                    stroke-linecap="round"/>
+        <g fill="#A5D4F7">
+            <path d="M43 43 L90 60 L137 43 V78
+                     C137 94 116 105 90 105
+                     C64 105 43 94 43 78 Z"/>
 
-                    <!-- Tassel knot -->
-                    <circle cx="25" cy="80" r="6"/>
+            <path d="M8 32 L90 4 L172 32 L90 61 Z"/>
 
-                    <!-- Hanging tassel -->
-                    <path d="
-                        M25 84
-                        Q20 99 8 112
-                        Q17 119 27 125
-                        Q40 109 35 91
-                        Z
-                    "/>
+            <path d="M27 34 Q20 53 25 79"
+                  fill="none"
+                  stroke="#A5D4F7"
+                  stroke-width="6"
+                  stroke-linecap="round"/>
 
-                </g>
+            <circle cx="25" cy="80" r="6"/>
 
-                <!-- Front edge detail -->
-                <path d="M35 45 L90 65 L137 47"
-                      fill="none"
-                      stroke="#348CCB"
-                      stroke-width="6"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"/>
+            <path d="M25 84 Q20 99 8 112
+                     Q17 119 27 125
+                     Q40 109 35 91 Z"/>
+        </g>
 
-            </svg>
+        <path d="M35 45 L90 65 L137 47"
+              fill="none"
+              stroke="#348CCB"
+              stroke-width="6"
+              stroke-linecap="round"
+              stroke-linejoin="round"/>
+    </svg>
 
-        </section>
-
+</section>
         
         <section class="section-block">
           <h3 class="section-heading">Today’s Schedule</h3>
@@ -374,9 +398,10 @@
 
     <div class="bottom-navy-bar"></div>
   </div>
-</body>
-</html>
 
 <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
 <script src="../js/logout.js"></script>
 <script src="../js/dashboard.js"></script>
+
+</body>
+</html>

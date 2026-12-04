@@ -45,6 +45,7 @@ const dashboardApp = Vue.createApp({
   data() {
     return {
       drawerOpen: false,
+      showRegisteredCourses: false,
       userName: "User",
       userId: "",
       userRole: "Student",
@@ -63,6 +64,7 @@ const dashboardApp = Vue.createApp({
 
       
       coursesList: [],
+      registeredCourses: [],
       venuesList: [],
       searchQuery: "",
       selectedDayFilter: "ALL",    
@@ -119,7 +121,10 @@ const dashboardApp = Vue.createApp({
     },
 
     totalCredits() {
-      return this.coursesList.reduce((sum, c) => sum + (parseInt(c.kredit, 10) || 3), 0);
+        return this.registeredCourses.reduce(
+            (sum, course) => sum + (Number(course.kredit) || 0),
+            0
+        );
     },
 
     nextUpcomingClass() {
@@ -308,6 +313,7 @@ const dashboardApp = Vue.createApp({
         success: (res) => {
           const parsed = this.parseJsonSafe(res);
           this.coursesList = Array.isArray(parsed) ? parsed : [];   // 没有数据就是空，不要用假数据
+          this.fetchRegisteredCourses();  // Fetch registered courses after fetching the general course list
         },
         error: () => {
           this.coursesList = [];
@@ -392,7 +398,6 @@ const dashboardApp = Vue.createApp({
             return;
           }
 
-          
           const latestSesi = enrolled[0].sesi || this.sesi;
           const latestSem = enrolled[0].semester || this.semester;
           const currentCourses = enrolled.filter(
@@ -514,8 +519,72 @@ const dashboardApp = Vue.createApp({
           }
         ];
       }
+    },
+    
+        fetchRegisteredCourses() {
+          if (this.userRole !== "Student" || !this.userId) {
+              this.registeredCourses = [];
+              return;
+          }
+
+          $.ajax({
+              type: "GET",
+              url: TTMS_CGI_URL,
+              data: $.param({
+                  entity: "pelajar_subjek",
+                  no_matrik: this.userId
+              }),
+
+              success: (res) => {
+                  const enrolled = this.parseJsonSafe(res);
+
+                  if (!Array.isArray(enrolled)) {
+                      console.error("Invalid registered courses response:", enrolled);
+                      return;
+                  }
+
+                  // Use the latest session and semester available in enrolment data
+                  const latestSesi = enrolled[0].sesi;
+                  const latestSemester = enrolled[0].semester;
+
+                  const currentCourses = enrolled.filter(course =>
+                      String(course.sesi).trim() === String(latestSesi).trim() &&
+                      String(course.semester).trim() === String(latestSemester).trim()
+                  );
+
+                  this.registeredCourses = currentCourses.map(course => {
+                      const courseInfo = this.coursesList.find(item =>
+                          String(item.kod_subjek).trim().toUpperCase() ===
+                          String(course.kod_subjek).trim().toUpperCase()
+                      );
+
+                      return {
+                          ...course,
+                          nama_subjek:
+                              course.nama_subjek ||
+                              courseInfo?.nama_subjek ||
+                              course.kod_subjek,
+
+                          kredit: Number(
+                              course.kredit ??
+                              courseInfo?.kredit ??
+                              String(course.kod_subjek).slice(-1)
+                          ) || 0
+                      };
+                  });
+
+                  console.log("Registered courses:", this.registeredCourses);
+                  console.log("Total credits:", this.totalCredits);
+              },
+
+              error: (xhr, status, error) => {
+                  console.error("Failed to retrieve registered courses:", error);
+              }
+          }
+        );
+      }
     }
   }
-});
+);
 
 dashboardApp.mount("#dashboardApp");
