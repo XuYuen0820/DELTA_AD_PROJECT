@@ -93,22 +93,85 @@
           <div class="overview-semester">Semester {{ semester }} - {{ sesi }}</div>
           <div class="overview-stats">
             <div class="stat-item">
-              <strong>{{ coursesList.length }}</strong>
-              <span>Active Courses</span>
-            </div>
-            <div class="stat-item">
-              <strong>{{ totalCredits }}</strong>
-              <span>Total Credits</span>
-            </div>
-            <div class="stat-item">
               <strong>{{ venuesList.length }}</strong>
               <span>FC Venues</span>
             </div>
+            <div class="stat-item">
+              <strong>{{ coursesList.length }}</strong>
+              <span>Active Courses</span>
+            </div>
           </div>
-          <svg class="overview-watermark" width="120" height="120" viewBox="0 0 24 24" fill="#ffffff">
-            <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z"></path>
-            <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"></path>
-          </svg>
+        <svg class="overview-watermark"
+            width="170"
+            height="150"
+            viewBox="0 0 170 150"
+            xmlns="http://www.w3.org/2000/svg">
+
+            <!-- Calendar body -->
+            <rect x="48" y="35" width="112" height="105"
+                  rx="9"
+                  fill="none"
+                  stroke="white"
+                  stroke-width="4"/>
+
+            <!-- Calendar top binding -->
+            <path d="M48 60 H160"
+                  stroke="white"
+                  stroke-width="4"
+                  fill="none"/>
+
+            <!-- Calendar rings -->
+            <path d="M65 25 V43 M91 25 V43 M117 25 V43 M143 25 V43"
+                  stroke="white"
+                  stroke-width="5"
+                  stroke-linecap="round"/>
+
+            <!-- Calendar date squares -->
+            <g fill="white">
+                <rect x="63" y="72" width="11" height="11" rx="3"/>
+                <rect x="91" y="72" width="11" height="11" rx="3"/>
+                <rect x="119" y="72" width="11" height="11" rx="3"/>
+                <rect x="143" y="72" width="8" height="11" rx="3"/>
+
+                <rect x="63" y="96" width="11" height="11" rx="3"/>
+                <rect x="91" y="96" width="11" height="11" rx="3"/>
+                <rect x="119" y="96" width="11" height="11" rx="3"/>
+                <rect x="143" y="96" width="8" height="11" rx="3"/>
+
+                <rect x="63" y="120" width="11" height="11" rx="3"/>
+                <rect x="91" y="120" width="11" height="11" rx="3"/>
+            </g>
+
+            <!-- Clock background -->
+            <circle cx="53" cy="53" r="36"
+                    fill="#348CCB"
+                    stroke="white"
+                    stroke-width="4"/>
+
+            <!-- Clock outer circle -->
+            <circle cx="53" cy="53" r="36"
+                    fill="none"
+                    stroke="white"
+                    stroke-width="4"/>
+
+            <!-- Clock inner circle -->
+            <circle cx="53" cy="53" r="29"
+                    fill="none"
+                    stroke="white"
+                    stroke-width="2"/>
+
+            <!-- Clock hands -->
+            <path d="M53 33 V53 L39 43"
+                  fill="none"
+                  stroke="white"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"/>
+
+            <!-- Clock centre -->
+            <circle cx="53" cy="53" r="3" fill="white"/>
+
+        </svg>
         </section>
 
         <section class="section-block">

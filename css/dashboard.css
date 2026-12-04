@@ -189,7 +189,6 @@ body {
   color: #374151;
 }
 
-
 .overview-card {
   position: relative;
   background: linear-gradient(135deg, var(--blue-card-start) 0%, var(--blue-card-end) 100%);
@@ -199,6 +198,17 @@ body {
   box-shadow: 0 8px 20px rgba(56, 130, 214, 0.3);
   overflow: hidden;
   margin-bottom: 1.15rem;
+}
+
+.overview-watermark {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 130px;
+    height: 140px;
+    opacity: 0.75 !important;
+    pointer-events: none;
+    transform: translate(-10px, -20px);
 }
 
 .overview-card-label {

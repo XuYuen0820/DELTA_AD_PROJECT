@@ -97,18 +97,71 @@
           <div class="overview-semester">Semester {{ semester }} - {{ sesi }}</div>
           <div class="overview-stats">
             <div class="stat-item">
-              <strong>{{ coursesList.length }}</strong>
-              <span>{{ userRole === 'Admin' ? 'Active Courses' : 'Courses Listed' }}</span>
-            </div>
-            <div class="stat-item">
-              <strong>{{ totalCredits }}</strong>
-              <span>Total Credits</span>
-            </div>
-            <div class="stat-item">
               <strong>{{ venuesList.length }}</strong>
               <span>FC Venues</span>
             </div>
+            <div class="stat-item">
+              <strong>{{ coursesList.length }}</strong>
+              <span>{{ userRole === 'Admin' ? 'Active Courses' : 'Courses Listed' }}</span>
+            </div>
           </div>
+          
+          <!-- Graduation illustration -->         
+          <svg class="overview-watermark"
+              viewBox="0 0 150 160"
+              xmlns="http://www.w3.org/2000/svg">
+
+              <g fill="none"
+                stroke="#A5D4F7"
+                stroke-width="5"
+                stroke-linecap="round"
+                stroke-linejoin="round">
+
+                  <!-- Graduation cap: diamond shape -->
+                  <path d="M10 30 L75 8 L140 30 L75 53 Z"/>
+
+                  <!-- Graduation cap band -->
+                  <path d="M35 39 V62
+                          C35 77 53 87 75 87
+                          C97 87 115 77 115 62
+                          V39"/>
+
+                  <!-- Graduation cap tassel -->
+                  <path d="M140 30 V67"/>
+                  <path d="M140 67 Q150 67 150 78"/>
+                  <path d="M150 78 V83"/>
+
+                  <!-- Graduate's head -->
+                  <path d="M45 80
+                          C45 90 56 103 75 104
+                          C94 103 105 90 105 80"/>
+
+                  <!-- Neck -->
+                  <path d="M58 102 V116"/>
+                  <path d="M92 102 V116"/>
+
+                  <!-- Left shoulder and body -->
+                  <path d="M58 113
+                          L38 120
+                          C22 126 12 136 12 151
+                          V155"/>
+
+                  <!-- Right shoulder and body -->
+                  <path d="M92 113
+                          L112 120
+                          C128 126 138 136 138 151
+                          V155"/>
+
+                  <!-- Bottom of body -->
+                  <path d="M12 155 H138"/>
+
+                  <!-- V-shaped collar -->
+                  <path d="M58 113 L75 130 L92 113"/>
+
+              </g>
+
+          </svg>
+
         </section>
 
        
