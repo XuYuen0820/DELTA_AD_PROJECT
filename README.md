@@ -37,7 +37,7 @@ DOS
 start chrome --user-data-dir="C:\ChromeDevSession" --disable-web-security
 (If start chrome is not recognized, run "C:\Program Files\Google\Chrome\Application\chrome.exe" --user-data-dir="C:\ChromeDevSession" --disable-web-security instead.)
 
-4. Paste http://127.0.0.1:5500/index.html into the address bar of that new Chrome window.
+4. Paste http://127.0.0.1:5501/index.html into the address bar of that new Chrome window.
 
 ### How to Test All 3 User Roles
 ## Student Role (student/student_dashboard.html)
@@ -100,11 +100,19 @@ In addition to the full dashboards, the system features a dedicated, mobile-firs
 3. Click **Basic Timetable**.
 4. The app will automatically navigate to `timetable.html`.
 
-### Key Features
-- **Day-Focused View:** Users can tap the day selector (Sun–Thu) to instantly filter and view classes for that specific day.
-- **Timeline UI:** Classes are displayed in a clean vertical timeline with a bold start/end time, subject name, lecturer, and room.
-- **Live Data Fetching:** Retrieves data directly from the TTMS `web_man_webservice_json.cgi` service (using `pelajar_subjek` for students and `pensyarah_subjek` for lecturers).
-- **Auto-Scope (Admins/Lecturers):** If an Admin or elevated Lecturer opens this page, they can toggle between "My Schedule" and "Faculty Schedule" to view either personal classes or the entire faculty's timetable.
+## Key Features
+
+* **Role-Based Dashboards:** Dedicated views for **Student**, **Lecturer**, and **Admin** users (`student/student_dashboard.html`, `lecturer/lecturer_dashboard.html`, and `admin/admin_dashboard.html`), showing role-appropriate announcements, overviews, and quick navigation tiles.
+* **Student Overview:** Displays registered courses, total credit hours, an expandable registered course list, and a schedule card leading to the full timetable.
+* **Lecturer & Admin Overviews:** Show session counts, venue counts, course counts, next scheduled class (for lecturers), and room utilization / clash status (for admins).
+* **Timetable List & Calendar Views:** Switch between **List View** (day grouping across Sunday–Saturday, merged consecutive time slots, day filter, and search) and **Calendar View** (monthly calendar with class indicators, date selection, search filtering, and a daily class timeline).
+* **Sesi & Semester, Courses, and Venues:** Browse academic sessions/semesters, search courses by session/semester and keyword, and filter venues by faculty (`FSKSM`, `FS`, `FKE`, `FKM`, `FKA`, `FABU`, `FM`, or `ALL`).
+* **Consistent Mobile Shell:** Keeps the navigation drawer contained inside the mobile frame with a fixed top bar, sub-navbar, and bottom bar while allowing long content to scroll cleanly.
+
+## How to Access & Use
+1. Log in through the login flow so session details (`ttms_session` and/or `userRole`) are stored in `sessionStorage`.
+2. Open the slide-out navigation drawer (hamburger icon) or use the dashboard quick-access tiles to switch between **My Dashboard**, **Timetable**, **Sesi & Semester**, **Courses**, and **Venues**.
+3. On the **Timetable** page, filter by day or search keyword, or click the view toggle button to switch between **List View** and **Calendar View**.
 
 ### Technical Functions (`timetable.js`)
 The `timetable.js` file contains a standalone Vue 3 application. Here is a breakdown of its core functions:

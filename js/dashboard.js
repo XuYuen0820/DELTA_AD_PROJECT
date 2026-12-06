@@ -1,6 +1,5 @@
 const TTMS_CGI_URL = "http://web.fc.utm.my/ttms/web_man_webservice_json.cgi";
 
-
 const TTMS_DAYS = {
   1: "Sunday",
   2: "Monday",
@@ -23,7 +22,11 @@ const TTMS_SLOT_START = {
   9: "15:00",
   10: "16:00",
   11: "17:00",
-  12: "18:00"
+  12: "18:00",
+  13: "19:00",
+  14: "20:00",
+  15: "21:00",
+  16: "22:00"
 };
 
 const TTMS_SLOT_END = {
@@ -38,8 +41,17 @@ const TTMS_SLOT_END = {
   9: "15:50",
   10: "16:50",
   11: "17:50",
-  12: "18:50"
+  12: "18:50",
+  13: "19:50",
+  14: "20:50",
+  15: "21:50",
+  16: "22:50"
 };
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
 
 const dashboardApp = Vue.createApp({
   data() {
@@ -51,30 +63,37 @@ const dashboardApp = Vue.createApp({
       userRole: "Student",
       sessionId: "",
       activePage: "My Dashboard",
+      dayNamesMap: TTMS_DAYS,
+      currentPage: 1,
+      pageSize: 15,
 
-   
       sesi: "2026/2027",
       semester: 1,
-      sessemList: [], 
+      sessemList: [],
       selectedSessem: "",
 
-      
       isLoadingData: false,
       dataSourceNote: "Live TTMS JSON",
 
-      
       coursesList: [],
       registeredCourses: [],
       venuesList: [],
+      selectedFaculty: "FSKSM",
       searchQuery: "",
-      selectedDayFilter: "ALL",    
-      timetableScope: "personal", 
+      selectedDayFilter: "ALL",
+      timetableScope: "personal",
+      timetableViewMode: "list",
       timetableEntries: [],
+
+      monthNames: MONTH_NAMES,
+      currentYear: new Date().getFullYear(),
+      currentMonth: new Date().getMonth(),
+      selectedDate: new Date(),
 
       menuItems: [
         { label: "My Dashboard", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Timetable", roles: ["Student", "Lecturer", "Admin"] },
-        { label: "Basic Timetable", roles: ["Student", "Lecturer", "Admin"] },
+        { label: "Sesi & Semester", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Courses", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Venues", roles: ["Student", "Lecturer", "Admin"] }
       ]
@@ -102,7 +121,8 @@ const dashboardApp = Vue.createApp({
       return this.venuesList.filter(
         (v) =>
           (v.kod_ruang || "").toLowerCase().includes(q) ||
-          (v.nama_ruang || "").toLowerCase().includes(q)
+          (v.nama_ruang || "").toLowerCase().includes(q) ||
+          (v.jenis || "").toLowerCase().includes(q)
       );
     },
 
@@ -115,16 +135,88 @@ const dashboardApp = Vue.createApp({
           !q ||
           (row.kod_subjek || "").toLowerCase().includes(q) ||
           (row.nama_subjek || "").toLowerCase().includes(q) ||
-          (row.kod_ruang || "").toLowerCase().includes(q);
+          (row.kod_ruang || "").toLowerCase().includes(q) ||
+          (row.nama_pensyarah || "").toLowerCase().includes(q);
         return matchesDay && matchesQuery;
       });
     },
 
-    totalCredits() {
-        return this.registeredCourses.reduce(
-            (sum, course) => sum + (Number(course.kredit) || 0),
-            0
+    groupedTimetable() {
+      const groups = [];
+      const dayOrder = [1, 2, 3, 4, 5, 6, 7];
+
+      dayOrder.forEach((dayNum) => {
+        const slots = this.filteredTimetable
+          .filter((item) => Number(item.hari) === dayNum)
+          .sort((a, b) => a.startMasa - b.startMasa);
+
+        if (slots.length > 0) {
+          groups.push({
+            hari: dayNum,
+            dayName: TTMS_DAYS[dayNum] || "Day " + dayNum,
+            slots: slots
+          });
+        }
+      });
+
+      return groups;
+    },
+
+    currentMonthName() {
+      return MONTH_NAMES[this.currentMonth];
+    },
+
+    calendarDays() {
+      const year = this.currentYear;
+      const month = this.currentMonth;
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const cells = [];
+
+      for (let i = 0; i < firstDay; i++) {
+        cells.push({ date: null, hasClasses: false });
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateObj = new Date(year, month, d);
+        const ttmsHari = dateObj.getDay() + 1;
+        const hasClasses = this.timetableEntries.some(
+          (slot) => Number(slot.hari) === ttmsHari
         );
+        cells.push({ date: dateObj, hasClasses });
+      }
+
+      return cells;
+    },
+
+    formattedSelectedDate() {
+      if (!this.selectedDate) return "";
+      const dayName = TTMS_DAYS[this.selectedDate.getDay() + 1] || "";
+      return `${dayName}, ${this.selectedDate.getDate()} ${MONTH_NAMES[this.selectedDate.getMonth()]} ${this.selectedDate.getFullYear()}`;
+    },
+
+    classesForSelectedDate() {
+      if (!this.selectedDate) return [];
+      const ttmsHari = this.selectedDate.getDay() + 1;
+      const q = this.searchQuery.toLowerCase().trim();
+      return this.timetableEntries
+        .filter((slot) => {
+          const matchesDay = Number(slot.hari) === ttmsHari;
+          const matchesQ =
+            !q ||
+            (slot.kod_subjek || "").toLowerCase().includes(q) ||
+            (slot.nama_subjek || "").toLowerCase().includes(q) ||
+            (slot.kod_ruang || "").toLowerCase().includes(q);
+          return matchesDay && matchesQ;
+        })
+        .sort((a, b) => a.startMasa - b.startMasa);
+    },
+
+    totalCredits() {
+      return this.registeredCourses.reduce(
+        (sum, course) => sum + (Number(course.kredit) || 0),
+        0
+      );
     },
 
     nextUpcomingClass() {
@@ -146,6 +238,37 @@ const dashboardApp = Vue.createApp({
           kod_ruang: "N28-BK1"
         }
       );
+    },
+
+    roomUtilizationPct() {
+      if (!this.venuesList.length) return 0;
+      const totalWeeklyCapacity = this.venuesList.length * 50;
+      const usedSlots = this.timetableEntries.reduce(
+        (sum, s) => sum + ((s.endMasa - s.startMasa + 1) || 1),
+        0
+      );
+      return Math.min(100, Math.round((usedSlots / totalWeeklyCapacity) * 100));
+    },
+
+    detectedClashes() {
+      const clashes = [];
+      for (let i = 0; i < this.timetableEntries.length; i++) {
+        for (let j = i + 1; j < this.timetableEntries.length; j++) {
+          const a = this.timetableEntries[i];
+          const b = this.timetableEntries[j];
+          if (
+            a.kod_ruang !== "TBA" &&
+            a.kod_ruang === b.kod_ruang &&
+            a.hari === b.hari &&
+            a.kod_subjek !== b.kod_subjek &&
+            a.startMasa <= b.endMasa &&
+            b.startMasa <= a.endMasa
+          ) {
+            clashes.push(`${a.kod_ruang} (${a.kod_subjek} vs ${b.kod_subjek})`);
+          }
+        }
+      }
+      return clashes;
     }
   },
 
@@ -159,10 +282,10 @@ const dashboardApp = Vue.createApp({
       this.sessionId = session.session_id || "";
     }
 
+    this.timetableScope = this.userRole === "Admin" ? "faculty" : "personal";
     if (this.userRole === "Admin") {
-      this.timetableScope = "faculty";
+      this.selectedDayFilter = "2";
     }
-
     this.loadInitialData();
   },
 
@@ -174,21 +297,10 @@ const dashboardApp = Vue.createApp({
       this.drawerOpen = false;
     },
     navigateModule(pageName) {
-      if (pageName === "Basic Timetable") {
-        this.drawerOpen = false;
-        window.location.href = "../timetable.html";
-        return;
-      }
-
-      else if (pageName === "BasicTimetable") {
-        this.drawerOpen = false;
-        window.location.href = "../timetable.html";
-        return;
-      }
-
       this.activePage = pageName;
       this.searchQuery = "";
-      this.selectedDayFilter = "ALL";
+      this.selectedDayFilter = this.userRole === "Admin" ? "2" : "ALL";
+      this.currentPage = 1;
       this.drawerOpen = false;
     },
     goBack() {
@@ -205,6 +317,15 @@ const dashboardApp = Vue.createApp({
       }
     },
 
+    isSameDate(d1, d2) {
+      if (!d1 || !d2) return false;
+      return (
+        d1.getFullYear() === d2.getFullYear() &&
+        d1.getMonth() === d2.getMonth() &&
+        d1.getDate() === d2.getDate()
+      );
+    },
+
     parseJsonSafe(res) {
       if (typeof res === "string") {
         try {
@@ -216,15 +337,16 @@ const dashboardApp = Vue.createApp({
       return res || [];
     },
 
-    
     normalizeAndMergeSlots(rawSlots, courseNameLookup = {}) {
       if (!Array.isArray(rawSlots) || rawSlots.length === 0) return [];
 
-      
       const sorted = [...rawSlots].sort((a, b) => {
         if (Number(a.hari) !== Number(b.hari)) return Number(a.hari) - Number(b.hari);
         if ((a.kod_subjek || "") !== (b.kod_subjek || "")) {
           return (a.kod_subjek || "").localeCompare(b.kod_subjek || "");
+        }
+        if (String(a.seksyen || "") !== String(b.seksyen || "")) {
+          return String(a.seksyen || "").localeCompare(String(b.seksyen || ""));
         }
         return Number(a.masa) - Number(b.masa);
       });
@@ -236,19 +358,18 @@ const dashboardApp = Vue.createApp({
         if (!hariNum || !masaNum) continue;
 
         const roomCode =
-          slot.ruang && slot.ruang.kod_ruang
-            ? slot.ruang.kod_ruang
-            : slot.kod_ruang || "TBA";
+          slot.ruang && typeof slot.ruang === "object"
+            ? slot.ruang.kod_ruang || slot.ruang.nama_ruang || "TBA"
+            : slot.ruang || slot.kod_ruang || "TBA";
 
         const prev = merged[merged.length - 1];
         if (
           prev &&
           prev.kod_subjek === slot.kod_subjek &&
-          prev.seksyen === (slot.seksyen || "01") &&
+          String(prev.seksyen) === String(slot.seksyen || "01") &&
           prev.hari === hariNum &&
           prev.endMasa + 1 === masaNum
         ) {
-          
           prev.endMasa = masaNum;
           prev.timeLabel =
             (TTMS_SLOT_START[prev.startMasa] || "08:00") +
@@ -262,6 +383,7 @@ const dashboardApp = Vue.createApp({
               courseNameLookup[slot.kod_subjek] ||
               slot.kod_subjek ||
               "Course Session",
+            nama_pensyarah: slot.nama_pensyarah || "",
             seksyen: slot.seksyen || "01",
             hari: hariNum,
             dayName: TTMS_DAYS[hariNum] || "Monday",
@@ -275,13 +397,13 @@ const dashboardApp = Vue.createApp({
           });
         }
       }
-      return merged;
+
+      return merged.sort((a, b) => a.hari - b.hari || a.startMasa - b.startMasa);
     },
 
     loadInitialData() {
       this.isLoadingData = true;
 
-      
       $.ajax({
         type: "GET",
         url: TTMS_CGI_URL,
@@ -289,12 +411,13 @@ const dashboardApp = Vue.createApp({
         success: (res) => {
           const list = this.parseJsonSafe(res);
           if (Array.isArray(list) && list.length > 0) {
-            this.sessemList = list.slice(0, 10);        
+            this.sessemList = list.slice(0, 15);
             this.sesi = list[0].sesi || this.sesi;
             this.semester = list[0].semester || this.semester;
             this.selectedSessem = this.sesi + "-" + this.semester;
           }
-          this.fetchCoursesAndVenues();
+          this.fetchCourses();
+          this.fetchVenues();
           this.fetchTimetable();
         },
         error: () => {
@@ -312,8 +435,8 @@ const dashboardApp = Vue.createApp({
         data: $.param({ entity: "subjek", sesi: this.sesi, semester: this.semester }),
         success: (res) => {
           const parsed = this.parseJsonSafe(res);
-          this.coursesList = Array.isArray(parsed) ? parsed : [];   // 没有数据就是空，不要用假数据
-          this.fetchRegisteredCourses();  // Fetch registered courses after fetching the general course list
+          this.coursesList = Array.isArray(parsed) ? parsed : [];
+          this.fetchRegisteredCourses();
         },
         error: () => {
           this.coursesList = [];
@@ -322,38 +445,46 @@ const dashboardApp = Vue.createApp({
     },
 
     onSessemChange() {
-      const parts = this.selectedSessem.split("-");   // ["2026/2027", "1"]
+      const parts = this.selectedSessem.split("-");
       this.sesi = parts[0];
       this.semester = parts[1];
       this.searchQuery = "";
+      this.currentPage = 1;
       this.coursesList = [];
       this.fetchCourses();
+      if (this.userRole === "Admin") {
+        this.fetchTimetable();
+      }
     },
 
-    fetchCoursesAndVenues() {
-      
-      this.fetchCourses();
+    fetchVenues() {
+      const params = { entity: "ruang" };
+      if (this.selectedFaculty && this.selectedFaculty !== "ALL") {
+        params.kod_fakulti = this.selectedFaculty;
+      }
 
-      
       $.ajax({
         type: "GET",
         url: TTMS_CGI_URL,
-        data: $.param({
-          entity: "ruang",
-          kod_fakulti: "FSKSM"
-        }),
+        data: $.param(params),
         success: (res) => {
           const parsed = this.parseJsonSafe(res);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            this.venuesList = parsed.slice(0, 40);
-          }
+          this.venuesList = Array.isArray(parsed) ? parsed : [];
+        },
+        error: () => {
+          this.venuesList = [];
         }
       });
     },
 
-    
+    onFacultyChange() {
+      this.searchQuery = "";
+      this.fetchVenues();
+    },
+
     fetchTimetable() {
-      if (this.timetableScope === "faculty" || this.userRole === "Admin") {
+      if (this.userRole === "Admin") {
+        this.isLoadingData = true;
         $.ajax({
           type: "GET",
           url: TTMS_CGI_URL,
@@ -365,7 +496,12 @@ const dashboardApp = Vue.createApp({
           success: (res) => {
             this.isLoadingData = false;
             const rawSlots = this.parseJsonSafe(res);
-            const merged = this.normalizeAndMergeSlots(rawSlots.slice(0, 120));
+            const courseLookup = {};
+            this.coursesList.forEach((c) => {
+              courseLookup[c.kod_subjek] = c.nama_subjek;
+            });
+
+            const merged = this.normalizeAndMergeSlots(rawSlots, courseLookup);
             if (merged.length > 0) {
               this.timetableEntries = merged;
             } else {
@@ -380,7 +516,6 @@ const dashboardApp = Vue.createApp({
         return;
       }
 
-      
       const enrollmentParams =
         this.userRole === "Lecturer"
           ? { entity: "pensyarah_subjek", no_pekerja: this.userId }
@@ -409,7 +544,6 @@ const dashboardApp = Vue.createApp({
             nameMap[c.kod_subjek] = c.nama_subjek;
           });
 
-          
           const scheduleRequests = currentCourses.map((course) =>
             $.ajax({
               type: "GET",
@@ -454,28 +588,30 @@ const dashboardApp = Vue.createApp({
       });
     },
 
-    switchTimetableScope(scope) {
-      this.timetableScope = scope;
-      this.isLoadingData = true;
-      this.fetchTimetable();
-    },
-
     loadFallbackDatasets() {
+      if (this.sessemList.length === 0) {
+        this.sessemList = [
+          { sesi: "2026/2027", semester: 1, tarikh_mula: "2026-10-11", tarikh_tamat: "2027-01-23", status_aktif: 1 },
+          { sesi: "2025/2026", semester: 3, tarikh_mula: "2026-07-26", tarikh_tamat: "2026-09-19", status_aktif: 0 },
+          { sesi: "2025/2026", semester: 2, tarikh_mula: "2026-03-15", tarikh_tamat: "2026-06-27", status_aktif: 0 }
+        ];
+      }
+
       if (this.coursesList.length === 0) {
         this.coursesList = [
-          { kod_subjek: "SECV 3104", nama_subjek: "Application Development", kredit: 4 },
-          { kod_subjek: "SECV 3213", nama_subjek: "Fundamental of Image Processing", kredit: 3 },
-          { kod_subjek: "SECJ 3553", nama_subjek: "Artificial Intelligence", kredit: 3 },
-          { kod_subjek: "SECV 3032", nama_subjek: "Final Year Project I", kredit: 2 }
+          { kod_subjek: "SECV 3104", nama_subjek: "Application Development", kod_fakulti: "FSKSM", kredit: 4 },
+          { kod_subjek: "SECV 3213", nama_subjek: "Fundamental of Image Processing", kod_fakulti: "FSKSM", kredit: 3 },
+          { kod_subjek: "SECJ 3553", nama_subjek: "Artificial Intelligence", kod_fakulti: "FSKSM", kredit: 3 },
+          { kod_subjek: "SECV 3032", nama_subjek: "Final Year Project I", kod_fakulti: "FSKSM", kredit: 2 }
         ];
       }
 
       if (this.venuesList.length === 0) {
         this.venuesList = [
-          { kod_ruang: "N28-BK1", nama_ruang: "Bilik Kuliah 1", kapasiti: 80 },
-          { kod_ruang: "N28-BK2", nama_ruang: "Bilik Kuliah 2", kapasiti: 80 },
-          { kod_ruang: "N28-MK1", nama_ruang: "Makmal Komputer 1", kapasiti: 40 },
-          { kod_ruang: "N28-MK2", nama_ruang: "Makmal Komputer 2", kapasiti: 40 }
+          { kod_ruang: "N28-105-01", nama_ruang: "Bilik Kuliah 1", nama_singkatan: "BK1", kod_fakulti: "FSKSM", jenis: "Bilik Kuliah", kapasiti: 168 },
+          { kod_ruang: "N28-106-01", nama_ruang: "Bilik Kuliah 5", nama_singkatan: "BK5", kod_fakulti: "FSKSM", jenis: "Bilik Kuliah", kapasiti: 120 },
+          { kod_ruang: "N28-202-01", nama_ruang: "Virtual Environment Teaching Lab", nama_singkatan: "VETL", kod_fakulti: "FSKSM", jenis: "Makmal", kapasiti: 26 },
+          { kod_ruang: "N28-223-02", nama_ruang: "Computer Graphic & Multimedia Teaching Lab", nama_singkatan: "CGMTL", kod_fakulti: "FSKSM", jenis: "Makmal", kapasiti: 44 }
         ];
       }
 
@@ -487,6 +623,8 @@ const dashboardApp = Vue.createApp({
             seksyen: "01",
             hari: 2,
             dayName: "Monday",
+            startMasa: 4,
+            endMasa: 5,
             timeLabel: "10:00 - 11:50",
             kod_ruang: "N28-BK1"
           },
@@ -496,6 +634,8 @@ const dashboardApp = Vue.createApp({
             seksyen: "02",
             hari: 3,
             dayName: "Tuesday",
+            startMasa: 2,
+            endMasa: 3,
             timeLabel: "08:00 - 09:50",
             kod_ruang: "N28-MK2"
           },
@@ -505,86 +645,82 @@ const dashboardApp = Vue.createApp({
             seksyen: "01",
             hari: 4,
             dayName: "Wednesday",
+            startMasa: 8,
+            endMasa: 9,
             timeLabel: "14:00 - 15:50",
             kod_ruang: "N28-BK2"
           },
           {
-            kod_subjek: "SECV 3032",
-            nama_subjek: "Final Year Project I",
-            seksyen: "01",
-            hari: 5,
-            dayName: "Thursday",
-            timeLabel: "09:00 - 10:50",
-            kod_ruang: "N28-MK1"
+            kod_subjek: "SECV 3104",
+            nama_subjek: "Application Development",
+            seksyen: "02",
+            hari: 6,
+            dayName: "Friday",
+            startMasa: 2,
+            endMasa: 3,
+            timeLabel: "08:00 - 09:50",
+            kod_ruang: "CGMTL"
           }
         ];
       }
     },
-    
-        fetchRegisteredCourses() {
-          if (this.userRole !== "Student" || !this.userId) {
-              this.registeredCourses = [];
-              return;
-          }
 
-          $.ajax({
-              type: "GET",
-              url: TTMS_CGI_URL,
-              data: $.param({
-                  entity: "pelajar_subjek",
-                  no_matrik: this.userId
-              }),
-
-              success: (res) => {
-                  const enrolled = this.parseJsonSafe(res);
-
-                  if (!Array.isArray(enrolled)) {
-                      console.error("Invalid registered courses response:", enrolled);
-                      return;
-                  }
-
-                  // Use the latest session and semester available in enrolment data
-                  const latestSesi = enrolled[0].sesi;
-                  const latestSemester = enrolled[0].semester;
-
-                  const currentCourses = enrolled.filter(course =>
-                      String(course.sesi).trim() === String(latestSesi).trim() &&
-                      String(course.semester).trim() === String(latestSemester).trim()
-                  );
-
-                  this.registeredCourses = currentCourses.map(course => {
-                      const courseInfo = this.coursesList.find(item =>
-                          String(item.kod_subjek).trim().toUpperCase() ===
-                          String(course.kod_subjek).trim().toUpperCase()
-                      );
-
-                      return {
-                          ...course,
-                          nama_subjek:
-                              course.nama_subjek ||
-                              courseInfo?.nama_subjek ||
-                              course.kod_subjek,
-
-                          kredit: Number(
-                              course.kredit ??
-                              courseInfo?.kredit ??
-                              String(course.kod_subjek).slice(-1)
-                          ) || 0
-                      };
-                  });
-
-                  console.log("Registered courses:", this.registeredCourses);
-                  console.log("Total credits:", this.totalCredits);
-              },
-
-              error: (xhr, status, error) => {
-                  console.error("Failed to retrieve registered courses:", error);
-              }
-          }
-        );
+    fetchRegisteredCourses() {
+      if (this.userRole !== "Student" || !this.userId) {
+        this.registeredCourses = [];
+        return;
       }
+
+      $.ajax({
+        type: "GET",
+        url: TTMS_CGI_URL,
+        data: $.param({
+          entity: "pelajar_subjek",
+          no_matrik: this.userId
+        }),
+        success: (res) => {
+          const enrolled = this.parseJsonSafe(res);
+          if (!Array.isArray(enrolled) || enrolled.length === 0) {
+            return;
+          }
+
+          const latestSesi = enrolled[0].sesi;
+          const latestSemester = enrolled[0].semester;
+
+          const currentCourses = enrolled.filter(
+            (course) =>
+              String(course.sesi).trim() === String(latestSesi).trim() &&
+              String(course.semester).trim() === String(latestSemester).trim()
+          );
+
+          this.registeredCourses = currentCourses.map((course) => {
+            const courseInfo = this.coursesList.find(
+              (item) =>
+                String(item.kod_subjek).trim().toUpperCase() ===
+                String(course.kod_subjek).trim().toUpperCase()
+            );
+
+            return {
+              ...course,
+              nama_subjek:
+                course.nama_subjek ||
+                courseInfo?.nama_subjek ||
+                course.kod_subjek,
+              kredit:
+                Number(
+                  course.kredit ??
+                    courseInfo?.kredit ??
+                    String(course.kod_subjek).slice(-1)
+                ) || 0
+            };
+          });
+        },
+        error: (xhr, status, error) => {
+          console.error("Failed to retrieve registered courses:", error);
+        }
+      });
     }
   }
-);
+});
 
 dashboardApp.mount("#dashboardApp");

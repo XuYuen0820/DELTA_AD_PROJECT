@@ -1,8 +1,18 @@
 const TTMS_CGI_URL = "http://web.fc.utm.my/ttms/web_man_webservice_json.cgi";
 
 const TTMS_SLOT_START = {
-  1:"7:00 AM",2:"8:00 AM",3:"9:00 AM",4:"10:00 AM",5:"11:00 AM",6:"12:00 PM",
-  7:"1:00 PM",8:"2:00 PM",9:"3:00 PM",10:"4:00 PM",11:"5:00 PM",12:"6:00 PM"
+  1: "7:00 AM",
+  2: "8:00 AM",
+  3: "9:00 AM",
+  4: "10:00 AM",
+  5: "11:00 AM",
+  6: "12:00 PM",
+  7: "1:00 PM",
+  8: "2:00 PM",
+  9: "3:00 PM",
+  10: "4:00 PM",
+  11: "5:00 PM",
+  12: "6:00 PM"
 };
 
 Vue.createApp({
@@ -14,70 +24,68 @@ Vue.createApp({
       sesi: "2026/2027",
       semester: 1,
       isLoadingData: true,
-      
+
       timetableScope: "personal",
       timetableEntries: [],
-      
-      // Calendar State
+
       currentDate: new Date(),
-      selectedDate: new Date(),
+      selectedDate: new Date()
     };
   },
 
   computed: {
     currentMonthName() {
-      return this.currentDate.toLocaleString('default', { month: 'long' });
+      return this.currentDate.toLocaleString("default", { month: "long" });
     },
     currentYear() {
       return this.currentDate.getFullYear();
     },
     formattedSelectedDate() {
-      return this.selectedDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+      return this.selectedDate.toLocaleDateString("en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
     },
 
-    // Generate the grid for whichever month is currently selected
     calendarDays() {
       const year = this.currentDate.getFullYear();
       const month = this.currentDate.getMonth();
-      
-      const firstDay = new Date(year, month, 1).getDay(); // 0 = Sunday
+
+      const firstDay = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
-      
+
       const days = [];
-      
-      // Empty slots before the 1st of the month
+
       for (let i = 0; i < firstDay; i++) {
         days.push({ date: null });
       }
-      
-      // Actual days
+
       for (let i = 1; i <= daysInMonth; i++) {
         const date = new Date(year, month, i);
-        
-        // Convert JS Day (0-6) to TTMS Day (1-7)
-        const jsDay = date.getDay(); 
-        const ttmsDay = jsDay === 0 ? 1 : jsDay + 1; 
-        
+        const jsDay = date.getDay();
+        const ttmsDay = jsDay === 0 ? 1 : jsDay + 1;
+
         let hasClasses = false;
         if (ttmsDay >= 1 && ttmsDay <= 5) {
-          hasClasses = this.timetableEntries.some(slot => slot.hari === ttmsDay);
+          hasClasses = this.timetableEntries.some((slot) => slot.hari === ttmsDay);
         }
 
         days.push({ date: date, hasClasses });
       }
-      
+
       return days;
     },
 
-    // Filter classes to match the tapped date
     classesForSelectedDate() {
       if (!this.selectedDate) return [];
-      
+
       const jsDay = this.selectedDate.getDay();
-      const ttmsDay = jsDay === 0 ? 1 : jsDay + 1; // Convert JS Day (0-6) to TTMS Day (1-5)
+      const ttmsDay = jsDay === 0 ? 1 : jsDay + 1;
 
       return this.timetableEntries
-        .filter(slot => slot.hari === ttmsDay)
+        .filter((slot) => slot.hari === ttmsDay)
         .sort((a, b) => a.startMasa - b.startMasa);
     }
   },
@@ -95,7 +103,6 @@ Vue.createApp({
   },
 
   methods: {
-    // NEW: Month Navigation Logic
     prevMonth() {
       const d = new Date(this.currentDate);
       d.setMonth(d.getMonth() - 1);
@@ -108,7 +115,9 @@ Vue.createApp({
     },
 
     goBack() {
-      if (this.userRole === "Lecturer" || this.userRole === "Admin") {
+      if (this.userRole === "Admin") {
+        window.location.href = "admin/admin_dashboard.html";
+      } else if (this.userRole === "Lecturer") {
         window.location.href = "lecturer/lecturer_dashboard.html";
       } else {
         window.location.href = "student/student_dashboard.html";
@@ -122,7 +131,11 @@ Vue.createApp({
 
     parseJsonSafe(res) {
       if (typeof res === "string") {
-        try { return JSON.parse(res); } catch (e) { return []; }
+        try {
+          return JSON.parse(res);
+        } catch (e) {
+          return [];
+        }
       }
       return res || [];
     },
@@ -132,7 +145,9 @@ Vue.createApp({
 
       const sorted = [...rawSlots].sort((a, b) => {
         if (Number(a.hari) !== Number(b.hari)) return Number(a.hari) - Number(b.hari);
-        if ((a.kod_subjek || "") !== (b.kod_subjek || "")) return (a.kod_subjek || "").localeCompare(b.kod_subjek || "");
+        if ((a.kod_subjek || "") !== (b.kod_subjek || "")) {
+          return (a.kod_subjek || "").localeCompare(b.kod_subjek || "");
+        }
         return Number(a.masa) - Number(b.masa);
       });
 
@@ -142,20 +157,33 @@ Vue.createApp({
         const masaNum = Number(slot.masa);
         if (!hariNum || !masaNum) continue;
 
-        const roomCode = slot.ruang && slot.ruang.kod_ruang ? slot.ruang.kod_ruang : slot.kod_ruang || "TBA";
-        
+        const roomCode =
+          slot.ruang && slot.ruang.kod_ruang
+            ? slot.ruang.kod_ruang
+            : slot.kod_ruang || "TBA";
+
         let lecturerName = slot.nama_pensyarah || "";
         if (lecturerName && !lecturerName.startsWith("Dr.")) {
-            lecturerName = "Dr. " + lecturerName;
+          lecturerName = "Dr. " + lecturerName;
         }
 
         const prev = merged[merged.length - 1];
-        if (prev && prev.kod_subjek === slot.kod_subjek && prev.seksyen === (slot.seksyen || "01") && prev.hari === hariNum && prev.endMasa + 1 === masaNum) {
+        if (
+          prev &&
+          prev.kod_subjek === slot.kod_subjek &&
+          prev.seksyen === (slot.seksyen || "01") &&
+          prev.hari === hariNum &&
+          prev.endMasa + 1 === masaNum
+        ) {
           prev.endMasa = masaNum;
         } else {
           merged.push({
             kod_subjek: slot.kod_subjek || "N/A",
-            nama_subjek: slot.nama_subjek || courseNameLookup[slot.kod_subjek] || slot.kod_subjek || "Course Session",
+            nama_subjek:
+              slot.nama_subjek ||
+              courseNameLookup[slot.kod_subjek] ||
+              slot.kod_subjek ||
+              "Course Session",
             lecturer: lecturerName,
             seksyen: slot.seksyen || "01",
             hari: hariNum,
@@ -171,27 +199,36 @@ Vue.createApp({
 
     fetchLiveTimetable() {
       this.isLoadingData = true;
-      
+
       if (this.timetableScope === "faculty" || this.userRole === "Admin") {
         $.ajax({
-          type: "GET", url: TTMS_CGI_URL,
-          data: $.param({ entity: "jadual_subjek", sesi: this.sesi, semester: this.semester }),
+          type: "GET",
+          url: TTMS_CGI_URL,
+          data: $.param({
+            entity: "jadual_subjek",
+            sesi: this.sesi,
+            semester: this.semester
+          }),
           success: (res) => {
             this.isLoadingData = false;
             const rawSlots = this.parseJsonSafe(res);
             this.timetableEntries = this.mergeSlots(rawSlots.slice(0, 150));
           },
-          error: () => { this.isLoadingData = false; }
+          error: () => {
+            this.isLoadingData = false;
+          }
         });
         return;
       }
 
-      const enrollmentParams = this.userRole === "Lecturer"
+      const enrollmentParams =
+        this.userRole === "Lecturer"
           ? { entity: "pensyarah_subjek", no_pekerja: this.userId }
           : { entity: "pelajar_subjek", no_matrik: this.userId };
 
       $.ajax({
-        type: "GET", url: TTMS_CGI_URL,
+        type: "GET",
+        url: TTMS_CGI_URL,
         data: $.param(enrollmentParams),
         success: (res) => {
           const enrolled = this.parseJsonSafe(res);
@@ -202,15 +239,26 @@ Vue.createApp({
 
           const latestSesi = enrolled[0].sesi || this.sesi;
           const latestSem = enrolled[0].semester || this.semester;
-          const currentCourses = enrolled.filter((c) => c.sesi === latestSesi && String(c.semester) === String(latestSem));
-          
+          const currentCourses = enrolled.filter(
+            (c) => c.sesi === latestSesi && String(c.semester) === String(latestSem)
+          );
+
           const nameMap = {};
-          currentCourses.forEach((c) => { nameMap[c.kod_subjek] = c.nama_subjek; });
+          currentCourses.forEach((c) => {
+            nameMap[c.kod_subjek] = c.nama_subjek;
+          });
 
           const requests = currentCourses.map((course) =>
             $.ajax({
-              type: "GET", url: TTMS_CGI_URL,
-              data: $.param({ entity: "jadual_subjek", sesi: latestSesi, semester: latestSem, kod_subjek: course.kod_subjek, seksyen: course.seksyen })
+              type: "GET",
+              url: TTMS_CGI_URL,
+              data: $.param({
+                entity: "jadual_subjek",
+                sesi: latestSesi,
+                semester: latestSem,
+                kod_subjek: course.kod_subjek,
+                seksyen: course.seksyen
+              })
             })
           );
 
@@ -224,9 +272,13 @@ Vue.createApp({
               });
               this.timetableEntries = this.mergeSlots(combinedSlots, nameMap);
             })
-            .catch(() => { this.isLoadingData = false; });
+            .catch(() => {
+              this.isLoadingData = false;
+            });
         },
-        error: () => { this.isLoadingData = false; }
+        error: () => {
+          this.isLoadingData = false;
+        }
       });
     }
   }
