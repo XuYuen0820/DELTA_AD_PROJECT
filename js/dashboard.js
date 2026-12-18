@@ -95,7 +95,9 @@ const dashboardApp = Vue.createApp({
         { label: "Timetable", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Sesi & Semester", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Courses", roles: ["Student", "Lecturer", "Admin"] },
-        { label: "Venues", roles: ["Student", "Lecturer", "Admin"] }
+        { label: "Venues", roles: ["Student", "Lecturer", "Admin"] },
+        { label: "Room Utilization", roles: ["Admin"] },
+        { label: "Time-Slot Utilization", roles: ["Admin"] }
       ]
     };
   },
@@ -723,4 +725,7 @@ const dashboardApp = Vue.createApp({
   }
 });
 
-dashboardApp.mount("#dashboardApp");
+window.dashboardApp = dashboardApp;
+if (!window.DEFER_DASHBOARD_MOUNT) {
+  dashboardApp.mount("#dashboardApp");
+}

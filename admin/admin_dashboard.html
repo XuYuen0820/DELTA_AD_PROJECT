@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UTM Timetable System — Admin Dashboard</title>
   <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/resource_utilization.css">
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <script src="https://www.gstatic.com/charts/loader.js"></script>
 </head>
 <body>
   <div id="dashboardApp" class="mobile-shell admin-shell">
@@ -160,6 +162,14 @@
             <button type="button" class="quick-tile" v-on:click="navigateModule('Courses')">
               <strong>📖 Subjek View</strong>
               <small>{{ coursesList.length }} subjects table</small>
+            </button>
+            <button type="button" class="quick-tile" v-on:click="navigateModule('Room Utilization')">
+              <strong>🏢 Room Utilization</strong>
+              <small>Venue occupancy rates</small>
+            </button>
+            <button type="button" class="quick-tile" v-on:click="navigateModule('Time-Slot Utilization')">
+              <strong>📊 Time-Slot Utilization</strong>
+              <small>Peak &amp; off-peak chart</small>
             </button>
           </div>
         </section>
@@ -465,6 +475,27 @@
           </table>
         </div>
       </div>
+
+      <!-- Resource Utilization Module (UC012 & UC013) -->
+      <room-utilization-view
+        v-if="activePage === 'Room Utilization'"
+        v-bind:session-id="sessionId"
+        v-bind:default-sesi="sesi"
+        v-bind:default-semester="semester"
+        v-bind:sessem-list="sessemList"
+        v-bind:default-faculty="selectedFaculty"
+        @back-to-dashboard="navigateModule('My Dashboard')"
+      ></room-utilization-view>
+
+      <time-slot-utilization-view
+        v-if="activePage === 'Time-Slot Utilization'"
+        v-bind:session-id="sessionId"
+        v-bind:default-sesi="sesi"
+        v-bind:default-semester="semester"
+        v-bind:sessem-list="sessemList"
+        v-bind:default-faculty="selectedFaculty"
+        @back-to-dashboard="navigateModule('My Dashboard')"
+      ></time-slot-utilization-view>
     </main>
 
     <div class="bottom-navy-bar"></div>
@@ -472,6 +503,15 @@
 
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
   <script src="../js/logout.js"></script>
+  <script>window.DEFER_DASHBOARD_MOUNT = true;</script>
   <script src="../js/dashboard.js"></script>
+  <script type="module">
+    import RoomUtilizationView from '../js/room-utilization.js';
+    import TimeSlotUtilizationView from '../js/time-slot-utilization.js';
+
+    window.dashboardApp.component('room-utilization-view', RoomUtilizationView);
+    window.dashboardApp.component('time-slot-utilization-view', TimeSlotUtilizationView);
+    window.dashboardApp.mount('#dashboardApp');
+  </script>
 </body>
 </html>

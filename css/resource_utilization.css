@@ -1,0 +1,853 @@
+/* Resource Utilization Module Styles (Figures 3.6.1.1-3.6.1.4 & 3.6.2.1-3.6.2.4) */
+
+.ru-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.ru-page-title {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 0.1rem;
+}
+
+/* Search & Filter Controls */
+.ru-search-row {
+  width: 100%;
+}
+
+.ru-input {
+  width: 100%;
+  padding: 0.52rem 0.75rem;
+  border-radius: 10px;
+  border: 1.5px solid #60a5fa;
+  background: #ffffff;
+  font-size: 0.84rem;
+  color: #0f172a;
+  outline: none;
+}
+
+.ru-input:focus {
+  border-color: #1e3a8a;
+  box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.12);
+}
+
+.ru-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
+.ru-status-row {
+  width: 100%;
+}
+
+.ru-select-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  border: 1.5px solid #60a5fa;
+  background: #ffffff;
+  font-size: 0.8rem;
+  color: #0f172a;
+  min-width: 0;
+}
+
+.ru-select-full {
+  width: 100%;
+}
+
+.ru-select-prefix {
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ru-select {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0f172a;
+  outline: none;
+  cursor: pointer;
+}
+
+/* Day Selector Tabs (Mon-Fri default, expands cleanly to 7 days when weekend has bookings) */
+.ru-day-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.4rem;
+}
+
+.ru-day-tabs.ru-day-tabs-7 {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+}
+
+.ru-day-tabs-7 .ru-day-btn {
+  padding: 0.42rem 0.1rem;
+  font-size: 0.72rem;
+}
+
+.ru-day-btn {
+  padding: 0.46rem 0.25rem;
+  border-radius: 9px;
+  border: 1.5px solid #60a5fa;
+  background: #ffffff;
+  color: #1e3a8a;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.ru-day-btn:hover {
+  background: #eff6ff;
+}
+
+.ru-day-btn.active {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #ffffff;
+}
+
+/* 2x2 Summary Cards (Room Utilization) */
+.ru-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  margin-bottom: 0.65rem;
+}
+
+.ru-metric-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.7rem 0.78rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.ru-metric-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.ru-metric-value {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #1e3a8a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Legend Chips */
+.ru-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.65rem;
+}
+
+.ru-legend-tight {
+  margin-top: 0.55rem;
+  margin-bottom: 0;
+}
+
+.ru-chip {
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: #ffffff;
+  padding: 0.2rem 0.52rem;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.ru-chip-under {
+  background: #4f75d8;
+}
+
+.ru-chip-optimal {
+  background: #158055;
+}
+
+.ru-chip-high {
+  background: #b94711;
+}
+
+/* User-Friendly Room Utilization Table (replaces long card list) */
+.ru-table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.ru-sort-select {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e3a8a;
+  border-radius: 8px;
+  padding: 0.25rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ru-room-table td {
+  padding: 0.58rem 0.5rem;
+  vertical-align: middle;
+}
+
+.ru-room-table tbody tr:nth-child(even) td {
+  background: #f8fafc;
+}
+
+.ru-tbl-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.16rem;
+}
+
+.ru-tbl-short {
+  font-size: 0.8rem;
+  color: #0f172a;
+}
+
+.ru-tbl-name {
+  font-size: 0.73rem;
+  color: #334155;
+  line-height: 1.28;
+}
+
+.ru-tbl-meta {
+  font-size: 0.67rem;
+  color: #64748b;
+  margin-top: 0.1rem;
+}
+
+.ru-usage-cell {
+  white-space: nowrap;
+}
+
+.ru-usage-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.32rem;
+}
+
+.ru-usage-hrs {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.ru-bar-track {
+  flex: 1;
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ru-bar-mini {
+  height: 7px;
+  width: 100%;
+}
+
+.ru-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.ru-fill-under {
+  background: #4f75d8;
+}
+
+.ru-fill-optimal {
+  background: #158055;
+}
+
+.ru-fill-high {
+  background: #b94711;
+}
+
+/* Status Badges */
+.ru-status-badge {
+  display: inline-block;
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: #ffffff;
+  padding: 0.16rem 0.48rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ru-badge-high,
+.ru-ts-peak {
+  background: #b94711;
+}
+
+.ru-badge-optimal,
+.ru-ts-normal {
+  background: #158055;
+}
+
+.ru-badge-under,
+.ru-ts-offpeak {
+  background: #4f75d8;
+}
+
+/* Time-Slot Google Charts Card */
+.ru-chart-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.85rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  margin-bottom: 0.65rem;
+}
+
+.ru-chart-heading {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 0.35rem;
+}
+
+.ru-google-chart {
+  width: 100%;
+  min-height: 280px;
+}
+
+.ru-chart-warning {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Combined 1-Card Peak (left) & Off-Peak (right) Summary */
+.ru-period-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.78rem 0.75rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  margin-bottom: 0.55rem;
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.ru-period-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.ru-period-divider {
+  width: 1px;
+  height: 100%;
+  min-height: 44px;
+  background: #e2e8f0;
+}
+
+.ru-insight-value {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #1e3a8a;
+  line-height: 1.25;
+}
+
+.ru-insight-blue {
+  color: #2563eb;
+}
+
+.ru-insight-note {
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+/* Breakdown Table Section */
+.ru-breakdown-section {
+  margin-top: 0.85rem;
+}
+
+.ru-sub-heading {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 0.45rem;
+}
+
+.ru-table th,
+.ru-table td {
+  font-size: 0.74rem;
+  padding: 0.46rem 0.42rem;
+}
+
+/* Loading State Skeleton (Figures 3.6.1.3 & 3.6.2.3) */
+.ru-loading-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ru-loading-banner {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+}
+
+.ru-skeleton-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ru-skeleton-bar-card {
+  padding: 0.85rem 0.75rem;
+}
+
+.ru-skeleton-chart-card {
+  gap: 0.5rem;
+}
+
+.ru-skel-line {
+  height: 11px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: ruShimmer 1.3s infinite linear;
+}
+
+.ru-skel-short {
+  width: 42%;
+  height: 9px;
+}
+
+.ru-skel-med {
+  width: 68%;
+  height: 14px;
+}
+
+.ru-skel-title {
+  width: 55%;
+  height: 12px;
+}
+
+.ru-skel-bar {
+  width: 100%;
+  height: 10px;
+}
+
+@keyframes ruShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Empty & Error State Cards (Figures 3.6.1.2, 3.6.1.4, 3.6.2.2, 3.6.2.4) */
+.ru-state-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.65rem 1.1rem;
+  text-align: center;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.ru-state-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.15rem;
+}
+
+.ru-icon-empty {
+  color: #2563eb;
+}
+
+.ru-icon-warn {
+  color: #b94711;
+}
+
+.ru-state-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ru-state-desc {
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.45;
+  max-width: 280px;
+}
+
+.ru-state-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+  width: 100%;
+}
+
+.ru-btn-primary {
+  background: #1e3a8a;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 0.58rem 1.3rem;
+  min-width: 135px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ru-btn-primary:hover {
+  background: #1d4ed8;
+}
+
+.ru-btn-secondary {
+  background: #ffffff;
+  color: #1e3a8a;
+  border: 1.5px solid #93c5fd;
+  border-radius: 10px;
+  padding: 0.54rem 1.25rem;
+  min-width: 165px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ru-btn-secondary:hover {
+  background: #eff6ff;
+}
+
+/* Search by Specific Day & Time Slot(s) */
+.ru-search-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.85rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  margin-top: 0.65rem;
+}
+
+.ru-search-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.55rem;
+}
+
+.ru-link-clear {
+  background: transparent;
+  border: none;
+  color: #1d4ed8;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ru-tap-hint {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #1d4ed8;
+}
+
+.ru-row-selected td {
+  background: #dbeafe !important;
+}
+
+.ru-search-meta {
+  font-size: 0.74rem;
+  color: #334155;
+  margin-bottom: 0.45rem;
+  line-height: 1.35;
+}
+
+.ru-status-pills {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.ru-filter-pill {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ru-filter-pill.active {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #ffffff;
+}
+
+.ru-row-avail td {
+  background: #f0fdf4;
+}
+
+.ru-sr-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 0.15rem;
+}
+
+.ru-sr-type {
+  font-size: 0.66rem;
+  color: #64748b;
+}
+
+.ru-tt-open-btn {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  border-radius: 8px;
+  padding: 0.28rem 0.48rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.ru-tt-open-btn:hover {
+  background: #dbeafe;
+}
+
+.ru-clickable-row {
+  cursor: pointer;
+}
+
+.ru-clickable-row:hover td {
+  background: #eff6ff;
+}
+
+/* Room Weekly Timetable Grid (matches MPK7 color-coded UI/UX mockup) */
+.ru-tt-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ru-tt-back-btn {
+  align-self: flex-start;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e3a8a;
+  border-radius: 9px;
+  padding: 0.38rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ru-tt-header-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.78rem 0.85rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.ru-tt-room-title {
+  font-size: 1.02rem;
+  color: #0f172a;
+}
+
+.ru-tt-room-title span {
+  font-weight: 500;
+  color: #475569;
+  font-size: 0.88rem;
+}
+
+.ru-tt-room-meta {
+  font-size: 0.78rem;
+  color: #475569;
+  margin-top: 0.15rem;
+}
+
+.ru-tt-week-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.ru-tt-week-btn {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #1e3a8a;
+  border-radius: 7px;
+  padding: 0.22rem 0.55rem;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ru-tt-week-range {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.ru-tt-detail-bar {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.78rem;
+  color: #0f172a;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.ru-tt-detail-sub {
+  font-size: 0.72rem;
+  color: #475569;
+  margin-top: 0.12rem;
+}
+
+.ru-tt-detail-close {
+  background: transparent;
+  border: none;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: #475569;
+  cursor: pointer;
+}
+
+.ru-tt-grid-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #334155;
+  border-radius: 8px;
+}
+
+.ru-tt-grid {
+  width: 100%;
+  min-width: 356px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.64rem;
+}
+
+.ru-tt-grid th,
+.ru-tt-grid td {
+  border: 1px solid #475569;
+  text-align: center;
+  vertical-align: middle;
+  padding: 0.25rem 0.1rem;
+}
+
+.ru-tt-grid thead th {
+  background: #e5e7eb;
+  color: #0f172a;
+  padding: 0.35rem 0.1rem;
+}
+
+.ru-tt-time-head {
+  width: 52px;
+}
+
+.ru-tt-day-code {
+  font-weight: 800;
+  font-size: 0.66rem;
+}
+
+.ru-tt-day-date {
+  font-size: 0.56rem;
+  font-weight: 500;
+  color: #475569;
+}
+
+.ru-tt-time-cell {
+  background: #ffffff;
+  font-weight: 800;
+  font-size: 0.62rem;
+  color: #0f172a;
+  white-space: nowrap;
+  height: 46px;
+}
+
+.ru-tt-cell {
+  height: 46px;
+  line-height: 1.15;
+  word-break: break-word;
+}
+
+.ru-tt-occupied {
+  cursor: pointer;
+}
+
+.ru-tt-subj-code {
+  font-weight: 800;
+  font-size: 0.6rem;
+}
+
+.ru-tt-subj-pax {
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-decoration: underline;
+  margin-top: 0.08rem;
+}
+
+.ru-tt-empty-note {
+  text-align: center;
+  font-size: 0.78rem;
+  color: #64748b;
+  padding: 0.4rem;
+}
