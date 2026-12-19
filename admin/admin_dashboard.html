@@ -318,7 +318,13 @@
         </div>
 
         <div class="filter-bar">
-          <input type="text" v-model="searchQuery" class="search-input" placeholder="Filter course workload..." />
+          <input
+            type="text"
+            v-model="searchQuery"
+            v-on:input="renderActiveModuleCharts()"
+            class="search-input"
+            placeholder="Filter course workload..."
+          />
         </div>
         <div class="table-wrapper">
           <table class="data-table">
