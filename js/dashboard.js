@@ -62,7 +62,8 @@ const dashboardApp = Vue.createApp({
         { label: "My Dashboard", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Timetable", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Timetable Analysis", roles: ["Admin"] },
-        { label: "Resource Utilization", roles: ["Admin"] },
+        { label: "Room Utilization", roles: ["Admin"] },
+        { label: "Time-Slot Utilization", roles: ["Admin"] },
         { label: "Clash Detection", roles: ["Admin"] },
         { label: "Sesi & Semester", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Courses", roles: ["Student", "Lecturer", "Admin"] },
@@ -687,24 +688,6 @@ const dashboardApp = Vue.createApp({
           top.map((c) => c.totalSlots),
           "#1d4ed8"
         );
-      } else if (this.activePage === "Resource Utilization") {
-        this.renderChart(
-          "timeslotChart",
-          "line",
-          this.timeSlotUtilization.map((t) => t.label),
-          "Active Classes",
-          this.timeSlotUtilization.map((t) => t.count),
-          "#0284c7"
-        );
-        const topRooms = this.roomUtilizationStats.slice(0, 8);
-        this.renderChart(
-          "roomUtilChart",
-          "bar",
-          topRooms.map((r) => r.kod_ruang),
-          "Utilization %",
-          topRooms.map((r) => r.pct),
-          "#16a34a"
-        );
       }
     },
 
@@ -740,4 +723,7 @@ const dashboardApp = Vue.createApp({
   }
 });
 
-dashboardApp.mount("#dashboardApp");
+window.dashboardApp = dashboardApp;
+if (!window.DEFER_DASHBOARD_MOUNT) {
+  dashboardApp.mount("#dashboardApp");
+}

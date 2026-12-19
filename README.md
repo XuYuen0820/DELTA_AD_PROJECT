@@ -19,12 +19,16 @@ DELTA_AD_PROJECT/
 │   └── student_dashboard.html      # Student dashboard
 ├── css/
 │   ├── login.css                   # Login UI & vector SVG styling
-│   └── dashboard.css               # Shared dashboard, drawer & table styling
+│   ├── dashboard.css               # Shared dashboard, drawer & table styling
+│   └── resource_utilization.css    # Styles for Room & Time-Slot Utilization views
 └── js/
     ├── api.js                      # TTMS API wrapper with sessionStorage caching
     ├── login.js                    # Two-step TTMS authentication & role routing
     ├── logout.js                   # Session guard, route protection & logout modal (US002)
     ├── dashboard.js                # Vue 3 app, role restrictions, localStorage cache & analytics
+    ├── resource-utilization-service.js # Shared TTMSApi data loader & utilization calculations
+    ├── room-utilization.js         # Admin Room Utilization view (UC012)
+    ├── time-slot-utilization.js    # Admin Time-Slot Utilization view with Google Charts (UC013)
     └── timetable.js                # Logic for the standalone Basic Timetable Viewer
 ```
 
@@ -61,7 +65,7 @@ start chrome --user-data-dir="C:\ChromeDevSession" --disable-web-security
 2. Expected Behavior:
 - Authenticates 12085 via entity=authentication, then passes the session_id to auth-admin.php, which returns an elevated Admin session_id and routes to admin/admin_dashboard.html with Role: Admin.
 - Fetches room-level schedules via entity=jadual_ruang and caches the merged faculty timetable in localStorage for instant loading on subsequent visits.
-- Displays Faculty of Computing Overview, Clash & Utilization Summary, Timetable Analysis (Course Workload chart & Quality Score), Resource Utilization (Time-Slot & Room Utilization %, excluding empty 0% rooms), and Clash Detection (filtering out N/A non-course bookings and omitting empty sections).
+- Displays Faculty of Computing Overview, Clash & Utilization Summary, Timetable Analysis (Course Workload chart & Quality Score), Room Utilization (UC012, weekly usage rates with search/filter/sort), Time-Slot Utilization (UC013, Google Charts occupancy bar chart, slot room list & room weekly timetable), and Clash Detection (filtering out N/A non-course bookings and omitting empty sections).
 
 ## Lecturer Role (lecturer/lecturer_dashboard.html)
 1. Login Credentials:
@@ -97,7 +101,7 @@ In addition to the full dashboards, the system features a dedicated, mobile-firs
 * **Timetable List & Calendar Views:** Switch between **List View** (day grouping across Sunday–Saturday, merged consecutive time slots, day filter, and search) and **Calendar View** (monthly calendar with class indicators, date selection, search filtering, and a daily class timeline).
 * **Sesi & Semester, Courses, and Venues:** Browse academic sessions/semesters, search courses by session/semester and keyword, and filter venues by faculty (`FSKSM`, `FS`, `FKE`, `FKM`, `FKA`, `FABU`, `FM`, or `ALL`).
 * **Consistent Mobile Shell:** Keeps the navigation drawer contained inside the mobile frame with a fixed top bar, sub-navbar, and bottom bar while allowing long content to scroll cleanly.
-- **Lecturer & Admin Overviews:** Show session counts, venue counts, course counts, next scheduled class (for lecturers, with a clean empty state if none are scheduled), and **Admin** analytics—Timetable Analysis (Quality Score & Workload), Resource Utilization (`jadual_ruang`, excluding `0%` empty rooms), and Clash Detection (excluding `N/A` non-course bookings).
+- **Lecturer & Admin Overviews:** Show session counts, venue counts, course counts, next scheduled class (for lecturers, with a clean empty state if none are scheduled), and **Admin** analytics—Timetable Analysis (Quality Score & Workload), Resource Utilization (UC012 Room Utilization & UC013 Time-Slot Utilization with Google Charts, via `js/api.js`), and Clash Detection (excluding `N/A` non-course bookings).
 
 
 
