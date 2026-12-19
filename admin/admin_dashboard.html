@@ -314,7 +314,7 @@
 
         <div class="white-card">
           <h3 class="section-heading">Course Workload (Top 8 Courses)</h3>
-          <div style="height:220px;position:relative;"><canvas id="workloadChart"></canvas></div>
+          <div id="workloadChart" style="height:220px;width:100%;"></div>
         </div>
 
         <div class="filter-bar">
@@ -342,12 +342,12 @@
       <div v-if="activePage === 'Resource Utilization'">
         <div class="white-card">
           <h3 class="section-heading">Time-Slot Utilization</h3>
-          <div style="height:200px;position:relative;"><canvas id="timeslotChart"></canvas></div>
+          <div id="timeslotChart" style="height:200px;width:100%;"></div>
         </div>
 
         <div class="white-card">
           <h3 class="section-heading">Room Utilization (%)</h3>
-          <div style="height:220px;position:relative;"><canvas id="roomUtilChart"></canvas></div>
+          <div id="roomUtilChart" style="height:220px;width:100%;"></div>
         </div>
 
         <div class="table-wrapper">
@@ -500,7 +500,7 @@
   </div>
 
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://www.gstatic.com/charts/loader.js"></script>
   <script src="../js/api.js"></script>
   <script src="../js/logout.js"></script>
   <script src="../js/dashboard.js"></script>
