@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UTM Timetable System — Admin Dashboard</title>
   <link rel="stylesheet" href="../css/dashboard.css">
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
 </head>
 <body>
   <div id="dashboardApp" class="mobile-shell admin-shell">
@@ -77,6 +76,7 @@
         <span>{{ isLoadingData ? 'Loading...' : dataSourceNote }}</span>
       </div>
 
+      
       <div v-if="activePage === 'My Dashboard'">
         <section class="section-block">
           <h3 class="section-heading">Announcement</h3>
@@ -84,13 +84,11 @@
         </section>
 
         <section class="overview-card">
-          <div class="overview-card-label">
-            Faculty of Computing Overview
-          </div>
+          <div class="overview-card-label">Faculty of Computing Overview</div>
           <div class="overview-semester">Semester {{ semester }} - {{ sesi }}</div>
           <div class="overview-stats">
             <div class="stat-item">
-              <strong>{{ timetableEntries.length }}</strong>
+              <strong>{{ isLoadingData ? '...' : timetableEntries.length }}</strong>
               <span>Faculty Sessions</span>
             </div>
             <div class="stat-item">
@@ -130,24 +128,37 @@
               </span>
               <span class="day-label">{{ roomUtilizationPct }}% Room Usage</span>
             </div>
-            <div class="course-title">{{ detectedClashes[0] || 'No active venue conflicts detected' }}</div>
+            <div class="course-title">
+              {{ detectedClashes.length > 0 ? detectedClashes[0].venue + ' (' + detectedClashes[0].courseA + ' vs ' + detectedClashes[0].courseB + ')' : 'No active venue conflicts detected' }}
+            </div>
             <div class="meta-line">
               <span>🏫</span>
               <span>{{ venuesList.length }} {{ selectedFaculty }} venues monitored</span>
             </div>
-            <button type="button" class="btn-card-action" v-on:click="navigateModule('Timetable')">
-              Open Faculty Timetable
+            <button type="button" class="btn-card-action" v-on:click="navigateModule('Clash Detection')">
+              View Clash Details
             </button>
           </div>
         </section>
 
-      
         <section class="section-block">
           <h3 class="section-heading">Features</h3>
           <div class="quick-grid">
             <button type="button" class="quick-tile" v-on:click="navigateModule('Timetable')">
               <strong>📅 Faculty Timetable</strong>
               <small>List &amp; Calendar view</small>
+            </button>
+            <button type="button" class="quick-tile" v-on:click="navigateModule('Timetable Analysis')">
+              <strong>📊 Analysis</strong>
+              <small>Workload &amp; Quality</small>
+            </button>
+            <button type="button" class="quick-tile" v-on:click="navigateModule('Resource Utilization')">
+              <strong>📈 Utilization</strong>
+              <small>Rooms &amp; Time-slots</small>
+            </button>
+            <button type="button" class="quick-tile" v-on:click="navigateModule('Clash Detection')">
+              <strong>⚠️ Clash Detection</strong>
+              <small>{{ detectedClashes.length }} conflict(s)</small>
             </button>
             <button type="button" class="quick-tile" v-on:click="navigateModule('Sesi & Semester')">
               <strong>🗓️ Sesi &amp; Semester</strong>
@@ -165,7 +176,7 @@
         </section>
       </div>
 
-     
+      
       <div v-if="activePage === 'Timetable'">
         <div v-if="timetableViewMode === 'calendar'">
           <div class="cal-top-bar">
@@ -176,22 +187,11 @@
             </select>
 
             <div class="cal-search-pill">
-              <input
-                type="text"
-                v-model="searchQuery"
-                placeholder="Search class..."
-                aria-label="Search class"
-              >
+              <input type="text" v-model="searchQuery" placeholder="Search class..." aria-label="Search class">
               <span>🔍</span>
             </div>
 
-            <button
-              type="button"
-              class="view-icon-btn"
-              v-on:click="timetableViewMode = 'list'"
-              title="Switch to List View"
-              aria-label="Switch to List View"
-            >
+            <button type="button" class="view-icon-btn" v-on:click="timetableViewMode = 'list'" title="Switch to List View" aria-label="Switch to List View">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="8" y1="6" x2="21" y2="6"></line>
                 <line x1="8" y1="12" x2="21" y2="12"></line>
@@ -204,13 +204,7 @@
           </div>
 
           <div class="cal-weekday-pill">
-            <div>S</div>
-            <div>M</div>
-            <div>T</div>
-            <div>W</div>
-            <div>T</div>
-            <div>F</div>
-            <div>S</div>
+            <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
           </div>
 
           <div class="cal-dates-grid">
@@ -232,11 +226,7 @@
           </div>
 
           <div class="classes-blue-panel">
-            <div
-              v-for="(slot, idx) in classesForSelectedDate"
-              v-bind:key="idx"
-              class="class-timeline-row"
-            >
+            <div v-for="(slot, idx) in classesForSelectedDate" v-bind:key="idx" class="class-timeline-row">
               <div class="class-time-col">{{ slot.timeLabel.split(' - ')[0] }}</div>
               <div class="class-divider-bar"></div>
               <div class="class-info-col">
@@ -265,21 +255,9 @@
               <option value="7">Saturday</option>
             </select>
 
-            <input
-              type="text"
-              v-model="searchQuery"
-              v-on:input="currentPage = 1"
-              class="search-input"
-              placeholder="Filter course / venue..."
-            >
+            <input type="text" v-model="searchQuery" v-on:input="currentPage = 1" class="search-input" placeholder="Filter course / venue...">
 
-            <button
-              type="button"
-              class="view-icon-btn"
-              v-on:click="timetableViewMode = 'calendar'"
-              title="Switch to Calendar View"
-              aria-label="Switch to Calendar View"
-            >
+            <button type="button" class="view-icon-btn" v-on:click="timetableViewMode = 'calendar'" title="Switch to Calendar View" aria-label="Switch to Calendar View">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                 <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -292,54 +270,138 @@
           <div class="table-wrapper">
             <table class="data-table">
               <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Course</th>
-                  <th>Sec</th>
-                  <th>Venue</th>
-                </tr>
+                <tr><th>Time</th><th>Course</th><th>Sec</th><th>Venue</th></tr>
               </thead>
               <template v-if="groupedTimetable.length > 0">
                 <tbody v-for="group in groupedTimetable" v-bind:key="group.hari">
-                  <tr class="day-group-header">
-                    <td colspan="4">{{ group.dayName }}</td>
-                  </tr>
+                  <tr class="day-group-header"><td colspan="4">{{ group.dayName }}</td></tr>
                   <tr v-for="(slot, idx) in group.slots" v-bind:key="idx">
-                    <td style="white-space: nowrap;">
-                      <strong>{{ slot.timeLabel }}</strong>
-                    </td>
-                    <td>
-                      <span class="code-pill">{{ slot.kod_subjek }}</span><br>
-                      <span>{{ slot.nama_subjek }}</span>
-                    </td>
+                    <td style="white-space: nowrap;"><strong>{{ slot.timeLabel }}</strong></td>
+                    <td><span class="code-pill">{{ slot.kod_subjek }}</span><br><span>{{ slot.nama_subjek }}</span></td>
                     <td>{{ slot.seksyen }}</td>
                     <td><strong>{{ slot.kod_ruang }}</strong></td>
                   </tr>
                 </tbody>
               </template>
               <tbody v-else>
-                <tr>
-                  <td colspan="4" class="empty-state">No classes scheduled for this filter.</td>
-                </tr>
+                <tr><td colspan="4" class="empty-state">No classes scheduled for this filter.</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </div>
 
-  
+      
+      <div v-if="activePage === 'Timetable Analysis'">
+        <div class="white-card">
+          <div class="card-top-row">
+            <span class="section-heading" style="margin:0;">Quality Score</span>
+            <span v-bind:class="timetableQualityScore.score >= 85 ? 'pill-badge-green' : 'pill-badge-amber'">
+              {{ timetableQualityScore.score }} / 100 · {{ timetableQualityScore.label }}
+            </span>
+          </div>
+          <div class="quality-row">
+            <div class="progress-track">
+              <div class="progress-fill" v-bind:style="{ width: timetableQualityScore.score + '%' }"></div>
+            </div>
+            <span class="quality-pct">{{ timetableQualityScore.score }}%</span>
+          </div>
+          <ul style="margin-top:0.65rem;padding-left:1.1rem;font-size:0.78rem;color:#475569;">
+            <li v-for="(issue, i) in timetableQualityScore.issues" v-bind:key="i">{{ issue }}</li>
+            <li v-if="timetableQualityScore.issues.length === 0">No major quality issues detected.</li>
+          </ul>
+        </div>
+
+        <div class="white-card">
+          <h3 class="section-heading">Course Workload (Top 8 Courses)</h3>
+          <div style="height:220px;position:relative;"><canvas id="workloadChart"></canvas></div>
+        </div>
+
+        <div class="filter-bar">
+          <input type="text" v-model="searchQuery" class="search-input" placeholder="Filter course workload..." />
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Course</th><th>Hours</th><th>Sec</th><th>Venues</th></tr></thead>
+            <tbody>
+              <tr v-for="c in courseWorkloadStats" v-bind:key="c.kod_subjek">
+                <td><span class="code-pill">{{ c.kod_subjek }}</span><br>{{ c.nama_subjek }}</td>
+                <td><strong>{{ c.totalSlots }}</strong></td>
+                <td>{{ c.sectionCount }}</td>
+                <td>{{ c.venueCount }}</td>
+              </tr>
+              <tr v-if="courseWorkloadStats.length === 0">
+                <td colspan="4" class="empty-state">No matching courses found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      
+      <div v-if="activePage === 'Resource Utilization'">
+        <div class="white-card">
+          <h3 class="section-heading">Time-Slot Utilization</h3>
+          <div style="height:200px;position:relative;"><canvas id="timeslotChart"></canvas></div>
+        </div>
+
+        <div class="white-card">
+          <h3 class="section-heading">Room Utilization (%)</h3>
+          <div style="height:220px;position:relative;"><canvas id="roomUtilChart"></canvas></div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Room</th><th>Cap.</th><th>Hours</th><th>Usage</th></tr></thead>
+            <tbody>
+              <tr v-for="r in roomUtilizationStats" v-bind:key="r.kod_ruang">
+                <td><span class="code-pill">{{ r.kod_ruang }}</span><br>{{ r.nama_ruang }}</td>
+                <td>{{ r.kapasiti }}</td>
+                <td>{{ r.usedSlots }}</td>
+                <td><strong>{{ r.pct }}%</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      
+      <div v-if="activePage === 'Clash Detection'">
+        <div class="white-card">
+          <div class="card-top-row">
+            <span class="section-heading" style="margin:0;">Clash Status</span>
+            <span v-bind:class="detectedClashes.length > 0 ? 'pill-badge-amber' : 'pill-badge-green'">
+              {{ detectedClashes.length }} Clash(es)
+            </span>
+          </div>
+          <p style="font-size:0.82rem;color:#475569;">
+            Automatically checks all rooms and time slots for overlapping bookings in {{ sesi }} Sem {{ semester }}.
+          </p>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Venue</th><th>Day &amp; Time</th><th>Course A</th><th>Course B</th></tr></thead>
+            <tbody>
+              <tr v-for="(cl, idx) in detectedClashes" v-bind:key="idx">
+                <td><span class="code-pill">{{ cl.venue }}</span></td>
+                <td>{{ cl.dayName }}<br><small>{{ cl.timeOverlap }}</small></td>
+                <td>{{ cl.courseA }}</td>
+                <td>{{ cl.courseB }}</td>
+              </tr>
+              <tr v-if="detectedClashes.length === 0">
+                <td colspan="4" class="empty-state">No timetable clashes detected.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      
       <div v-if="activePage === 'Sesi & Semester'">
         <div class="table-wrapper">
           <table class="data-table">
-            <thead>
-              <tr>
-                <th>Sesi</th>
-                <th>Sem</th>
-                <th>Start Date</th>
-                <th>End Date</th>
-                <th>Status</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Sesi</th><th>Sem</th><th>Start Date</th><th>End Date</th><th>Status</th></tr></thead>
             <tbody>
               <tr v-for="(item, idx) in sessemList" v-bind:key="item.sesi + item.semester + idx">
                 <td><strong>{{ item.sesi }}</strong></td>
@@ -364,35 +426,19 @@
       <div v-if="activePage === 'Courses'">
         <div class="filter-bar">
           <div>
-            <label style="display:block;margin-bottom:0.2rem;font-size:0.82rem;font-weight:700;">
-              Sesi &amp; Semester
-            </label>
+            <label style="display:block;margin-bottom:0.2rem;font-size:0.82rem;font-weight:700;">Sesi &amp; Semester</label>
             <select v-model="selectedSessem" v-on:change="onSessemChange" class="filter-select">
               <option v-for="s in sessemList" v-bind:key="s.sesi + s.semester" v-bind:value="s.sesi + '-' + s.semester">
                 {{ s.sesi }} - Semester {{ s.semester }}
               </option>
             </select>
           </div>
-
-          <input
-            type="text"
-            v-model="searchQuery"
-            class="search-input"
-            placeholder="Search by Course Code or Name..."
-          >
+          <input type="text" v-model="searchQuery" class="search-input" placeholder="Search by Course Code or Name...">
         </div>
         <div style="padding:0 0.25rem 0.5rem;font-size:0.8rem;">Showing {{ filteredCourses.length }} courses</div>
-
         <div class="table-wrapper">
           <table class="data-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Code</th>
-                <th>Course Name</th>
-                <th>Faculty</th>
-              </tr>
-            </thead>
+            <thead><tr><th>#</th><th>Code</th><th>Course Name</th><th>Faculty</th></tr></thead>
             <tbody>
               <tr v-for="(course, index) in filteredCourses" v-bind:key="course.kod_subjek + index">
                 <td>{{ index + 1 }}</td>
@@ -408,13 +454,11 @@
         </div>
       </div>
 
-      
+     
       <div v-if="activePage === 'Venues'">
         <div class="filter-bar">
           <div>
-            <label style="display:block;margin-bottom:0.2rem;font-size:0.82rem;font-weight:700;">
-              Filter by Faculty
-            </label>
+            <label style="display:block;margin-bottom:0.2rem;font-size:0.82rem;font-weight:700;">Filter by Faculty</label>
             <select v-model="selectedFaculty" v-on:change="onFacultyChange" class="filter-select">
               <option value="FSKSM">FSKSM — Faculty of Computing</option>
               <option value="FS">FS — Faculty of Science</option>
@@ -426,27 +470,12 @@
               <option value="ALL">All Faculties</option>
             </select>
           </div>
-
-          <input
-            type="text"
-            v-model="searchQuery"
-            class="search-input"
-            placeholder="Search by Room Code, Name, or Type..."
-          >
+          <input type="text" v-model="searchQuery" class="search-input" placeholder="Search by Room Code, Name, or Type...">
         </div>
         <div style="padding:0 0.25rem 0.5rem;font-size:0.8rem;">Showing {{ filteredVenues.length }} venues</div>
-
         <div class="table-wrapper">
           <table class="data-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Room Code</th>
-                <th>Venue Name</th>
-                <th>Faculty</th>
-                <th>Cap.</th>
-              </tr>
-            </thead>
+            <thead><tr><th>#</th><th>Room Code</th><th>Venue Name</th><th>Faculty</th><th>Cap.</th></tr></thead>
             <tbody>
               <tr v-for="(venue, index) in filteredVenues" v-bind:key="venue.kod_ruang + index">
                 <td>{{ index + 1 }}</td>
@@ -471,6 +500,8 @@
   </div>
 
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="../js/api.js"></script>
   <script src="../js/logout.js"></script>
   <script src="../js/dashboard.js"></script>
 </body>
