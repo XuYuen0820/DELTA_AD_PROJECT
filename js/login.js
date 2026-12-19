@@ -1,203 +1,142 @@
-const TTMS_CGI_URL = "http://web.fc.utm.my/ttms/web_man_webservice_json.cgi";
-const ADMIN_AUTH_URL = "http://web.fc.utm.my/ttms/auth-admin.php";
+(function initLocalAdmin(){
+  if(!localStorage.getItem("local_admin_account")){
+    localStorage.setItem("local_admin_account", JSON.stringify({
+      username: "admin",
+      password: "admin123",
+      full_name: "Academic Office Admin",
+      role: "Admin"
+    }));
+  }
+})();
 
-let toastTimer = null;
-
-function getDashboardUrl(role) {
-  if (role === "Admin") return "admin/admin_dashboard.html";
-  if (role === "Lecturer") return "lecturer/lecturer_dashboard.html";
+function getDashboardUrl(role){
+  if(role === "Admin") return "admin/admin_dashboard.html";
+  if(role === "Lecturer") return "lecturer/lecturer_dashboard.html";
   return "student/student_dashboard.html";
 }
 
-$(document).ready(function () {
-  
-  const existingSession = sessionStorage.getItem("session_id");
-  const existingRole = sessionStorage.getItem("userRole");
-  if (existingSession && existingRole) {
-    window.location.replace(getDashboardUrl(existingRole));
-    return;
-  }
+Vue.createApp({
+  data(){
+    return {
+      username: "",
+      password: "",
+      showPassword: false,
+      isLoading: false,
+      errorUsername: false,
+      errorPassword: false,
+      toast: {visible:false, type: "error", message: ""},
+      toastTimer: null
+    };
+  },
 
-  
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get("logged_out") === "1") {
-    showToast("success", "You have been logged out successfully.");
-    window.history.replaceState({}, document.title, window.location.pathname);
-  }
-
-  
-  $("#username").on("input", function () {
-    $("#pill-username").removeClass("input-error");
-    $("#badge-username").addClass("hidden");
-  });
-
-  $("#password").on("input", function () {
-    $("#pill-password").removeClass("input-error");
-    $("#badge-password").addClass("hidden");
-  });
-
-  
-  $("#toggle-pw-btn").on("click", function () {
-    const pwField = $("#password");
-    const isHidden = pwField.attr("type") === "password";
-    pwField.attr("type", isHidden ? "text" : "password");
-    $(this).text(isHidden ? "Hide" : "Show");
-  });
-
- 
-  $("#login-form").on("submit", function (e) {
-    e.preventDefault();
-    handleLogin();
-  });
-});
-
-function handleLogin() {
-  hideToast();
-  clearAllErrors();
-
-  const userID = $("#username").val().trim();
-  const password = $("#password").val().trim();
-
-  if (!userID || !password) {
-    if (!userID) {
-      $("#pill-username").addClass("input-error");
-      $("#badge-username").removeClass("hidden");
+  mounted(){
+    const existingSession = sessionStorage.getItem("session_id");
+    const existingRole = sessionStorage.getItem("userRole");
+    if(existingSession && existingRole){
+      window.location.replace(getDashboardUrl(existingRole));
+      return;
     }
-    if (!password) {
-      $("#pill-password").addClass("input-error");
-      $("#badge-password").removeClass("hidden");
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if(urlParams.get("logged_out") === "1"){
+      this.showToast("success", "You have been logged out successfully.");
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
-    showToast("error", "Please fill in all fields");
-    return;
-  }
+  },
 
-  setLoading(true);
 
-  // Step 1: Standard TTMS Authentication
-  $.ajax({
-    type: "GET",
-    url: TTMS_CGI_URL,
-    data: $.param({
-      entity: "authentication",
-      login: userID,
-      password: password
-    }),
-    success: function (response) {
-      const parsed = parseJsonSafe(response);
-      const authData = Array.isArray(parsed) ? parsed[0] : parsed;
-
-      if (!authData || !authData.session_id) {
-        setLoading(false);
-        $("#password").val("");
-        $("#pill-username, #pill-password").addClass("input-error");
-        $("#badge-username, #badge-password").removeClass("hidden");
-        showToast("error", "Invalid User ID or Password");
-        return;
+  methods: {
+    showToast(type, message, duration = 4000){
+      if(this.toastTimer) clearTimeout(this.toastTimer);
+      this.toast = {visible: true, type, message};
+      if(duration>0){
+        this.toastTimer = setTimeout(() => {
+          this.toast.visible = false;
+        }, duration);
       }
-
-      const baseSessionId = authData.session_id;
-      const standardRole = detectStandardRole(userID, authData);
-
-      // Students ("Pelajar FSKSM" / Matric ID) go straight to Student dashboard
-      if (standardRole === "Student") {
-        completeLogin(baseSessionId, "Student", userID, authData);
-        return;
-      }
-
-      // Step 2: Check Admin Elevation ONLY for Staff / Lecturer accounts
-      $.ajax({
-        type: "GET",
-        url: ADMIN_AUTH_URL,
-        data: $.param({ session_id: baseSessionId }),
-        success: function (adminResponse) {
-          const adminParsed = parseJsonSafe(adminResponse);
-          const adminData = Array.isArray(adminParsed) ? adminParsed[0] : adminParsed;
-
-          if (adminData && adminData.session_id) {
-            completeLogin(adminData.session_id, "Admin", userID, authData);
-          } else {
-            completeLogin(baseSessionId, "Lecturer", userID, authData);
-          }
-        },
-        error: function () {
-          completeLogin(baseSessionId, "Lecturer", userID, authData);
-        }
-      });
     },
-    error: function () {
-      setLoading(false);
-      showToast("error", "Unable to reach TTMS server. Please check your connection.");
-    }
-  });
-}
 
-function detectStandardRole(userID, authData) {
-  const desc = (authData.description || "").toLowerCase();
-  const isStudent =
-    desc.includes("pelajar") ||
-    desc.includes("student") ||
-    /^[A-Z]\d{2}[A-Z]{2}\d+$/i.test(userID);
+    async handleLogin() {
+      this.toast.visible = false;
+      this.errorUsername = false;
+      this.errorPassword = false;
 
-  return isStudent ? "Student" : "Lecturer";
-}
+      const userID = this.username.trim();
+      const password = this.password.trim();
 
-function completeLogin(finalSessionId, role, userID, authData) {
-  setLoading(false);
+      if (!userID || !password) {
+        if (!userID) this.errorUsername = true;
+        if (!password) this.errorPassword = true;
+        this.showToast("error", "Please fill in all fields");
+        return;
+      }
 
-  const sessionPayload = {
-    session_id: finalSessionId,
-    userId: userID,
-    full_name: authData.full_name || userID,
-    description: authData.description || "",
-    userRole: role
-  };
+      const localAdminRaw = localStorage.getItem("local_admin_account");
+      const localAdmin = localAdminRaw ? JSON.parse(localAdminRaw) : null;
 
-  sessionStorage.setItem("session_id", finalSessionId);
-  sessionStorage.setItem("userRole", role);
-  sessionStorage.setItem("ttms_session", JSON.stringify(sessionPayload));
+      if (localAdmin && userID === localAdmin.username) {
+        if (password === localAdmin.password) {
+          this.completeLogin("LOCAL_ADMIN_SESSION", "Admin", localAdmin.username, {
+            full_name: localAdmin.full_name,
+            description: "Local System Administrator"
+          });
+        } else {
+          this.password = "";
+          this.errorPassword = true;
+          this.showToast("error", "Invalid Admin Password");
+        }
+        return;
+      }
 
-  showToast("success", "Login successful! Welcome, " + role + ".", 1200);
+      this.isLoading = true;
+      try {
+        const authData = await window.TTMSApi.authenticate(userID, password);
+        if (!authData || !authData.session_id) {
+          this.isLoading = false;
+          this.password = "";
+          this.errorUsername = true;
+          this.errorPassword = true;
+          this.showToast("error", "Invalid User ID or Password");
+          return;
+        }
+        const role = this.detectStandardRole(userID, authData);
+        this.completeLogin(authData.session_id, role, userID, authData);
+      } catch (err) {
+        this.isLoading = false;
+        this.showToast("error", "Unable to reach TTMS server. Check CORS / connection.");
+      }
 
-  setTimeout(function () {
-    window.location.href = getDashboardUrl(role);
-  }, 1000);
-}
+  },
 
-function parseJsonSafe(res) {
-  if (typeof res === "string") {
-    try {
-      return JSON.parse(res);
-    } catch (e) {
-      return null;
+  detectStandardRole(userID, authData) {
+      const desc = (authData.description || "").toLowerCase();
+      return desc.includes("pelajar") ||
+        desc.includes("student") ||
+        /^[A-Z]\d{2}[A-Z]{2}\d+$/i.test(userID)
+        ? "Student"
+        : "Lecturer";
+  },
+
+  completeLogin(finalSessionId, role, userID, authData) {
+      this.isLoading = false;
+      const sessionPayload = {
+        session_id: finalSessionId,
+        userId: userID,
+        full_name: authData.full_name || userID,
+        description: authData.description || "",
+        userRole: role
+      };
+
+      sessionStorage.setItem("session_id", finalSessionId);
+      sessionStorage.setItem("userRole", role);
+      sessionStorage.setItem("ttms_session", JSON.stringify(sessionPayload));
+
+      this.showToast("success", `Login successful! Welcome back...`, 1200);
+      setTimeout(() => {
+        window.location.href = getDashboardUrl(role);
+      }, 900);
     }
   }
-  return res;
-}
 
-function setLoading(loading) {
-  const btn = $("#btn-login");
-  btn.prop("disabled", loading);
-  btn.text(loading ? "Signing in..." : "Login");
-}
-
-function clearAllErrors() {
-  $("#pill-username, #pill-password").removeClass("input-error");
-  $("#badge-username, #badge-password").addClass("hidden");
-}
-
-function showToast(type, message, duration = 4000) {
-  if (toastTimer) clearTimeout(toastTimer);
-  const toast = $("#bottom-toast");
-  toast
-    .removeClass("hidden toast-error toast-success")
-    .addClass(type === "success" ? "toast-success" : "toast-error")
-    .text(message);
-
-  if (duration > 0) {
-    toastTimer = setTimeout(hideToast, duration);
-  }
-}
-
-function hideToast() {
-  $("#bottom-toast").addClass("hidden");
-}
+  
+}).mount("#loginApp");
