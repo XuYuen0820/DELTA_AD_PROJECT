@@ -97,7 +97,8 @@ const dashboardApp = Vue.createApp({
         { label: "Courses", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Venues", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Room Utilization", roles: ["Admin"] },
-        { label: "Time-Slot Utilization", roles: ["Admin"] }
+        { label: "Time-Slot Utilization", roles: ["Admin"] },
+        { label: "Venue Clash Detection", roles: ["Admin"] }
       ]
     };
   },
@@ -254,22 +255,39 @@ const dashboardApp = Vue.createApp({
 
     detectedClashes() {
       const clashes = [];
+
       for (let i = 0; i < this.timetableEntries.length; i++) {
         for (let j = i + 1; j < this.timetableEntries.length; j++) {
           const a = this.timetableEntries[i];
           const b = this.timetableEntries[j];
+
+          const roomA = String(a.kod_ruang || "").trim().toUpperCase();
+          const roomB = String(b.kod_ruang || "").trim().toUpperCase();
+
+          const courseA = String(a.kod_subjek || "").trim().toUpperCase();
+          const courseB = String(b.kod_subjek || "").trim().toUpperCase();
+
+          // Ignore missing venue information
+          if (!roomA || roomA === "TBA") continue;
+
+          // Ignore classes in different venues or on different days
+          if (roomA !== roomB || Number(a.hari) !== Number(b.hari)) continue;
+
+          // Ignore different sections of the same course (mass lecture)
+          if (courseA === courseB) continue;
+
+          // Check whether their time slots overlap
           if (
-            a.kod_ruang !== "TBA" &&
-            a.kod_ruang === b.kod_ruang &&
-            a.hari === b.hari &&
-            a.kod_subjek !== b.kod_subjek &&
             a.startMasa <= b.endMasa &&
             b.startMasa <= a.endMasa
           ) {
-            clashes.push(`${a.kod_ruang} (${a.kod_subjek} vs ${b.kod_subjek})`);
+            clashes.push(
+              `${roomA} (${courseA} vs ${courseB})`
+            );
           }
         }
       }
+
       return clashes;
     }
   },
@@ -367,9 +385,10 @@ const dashboardApp = Vue.createApp({
         const prev = merged[merged.length - 1];
         if (
           prev &&
-          prev.kod_subjek === slot.kod_subjek &&
+          prev.kod_subjek === (slot.kod_subjek || "N/A") &&
           String(prev.seksyen) === String(slot.seksyen || "01") &&
           prev.hari === hariNum &&
+          prev.kod_ruang === roomCode &&
           prev.endMasa + 1 === masaNum
         ) {
           prev.endMasa = masaNum;

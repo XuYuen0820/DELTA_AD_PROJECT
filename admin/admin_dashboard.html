@@ -6,6 +6,7 @@
   <title>UTM Timetable System — Admin Dashboard</title>
   <link rel="stylesheet" href="../css/dashboard.css">
   <link rel="stylesheet" href="../css/resource_utilization.css">
+  <link rel="stylesheet" href="../css/clash_detection.css">
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
   <script src="https://www.gstatic.com/charts/loader.js"></script>
 </head>
@@ -137,8 +138,8 @@
               <span>🏫</span>
               <span>{{ venuesList.length }} {{ selectedFaculty }} venues monitored</span>
             </div>
-            <button type="button" class="btn-card-action" v-on:click="navigateModule('Timetable')">
-              Open Faculty Timetable
+            <button type="button" class="btn-card-action" v-on:click="navigateModule('Venue Clash Detection')">
+              View Venue Clashes
             </button>
           </div>
         </section>
@@ -496,6 +497,17 @@
         v-bind:default-faculty="selectedFaculty"
         @back-to-dashboard="navigateModule('My Dashboard')"
       ></time-slot-utilization-view>
+
+      <!-- Clash Detection Module (UC014) -->
+      <clash-detection-view
+        v-if="activePage === 'Venue Clash Detection'"
+        v-bind:session-id="sessionId"
+        v-bind:default-sesi="sesi"
+        v-bind:default-semester="semester"
+        v-bind:sessem-list="sessemList"
+        v-bind:default-faculty="selectedFaculty"
+        @back-to-dashboard="navigateModule('My Dashboard')"
+      ></clash-detection-view>
     </main>
 
     <div class="bottom-navy-bar"></div>
@@ -508,9 +520,11 @@
   <script type="module">
     import RoomUtilizationView from '../js/room-utilization.js';
     import TimeSlotUtilizationView from '../js/time-slot-utilization.js';
+    import { ClashDetectionView } from "../js/clash_detection.js";
 
     window.dashboardApp.component('room-utilization-view', RoomUtilizationView);
     window.dashboardApp.component('time-slot-utilization-view', TimeSlotUtilizationView);
+    window.dashboardApp.component('clash-detection-view', ClashDetectionView);
     window.dashboardApp.mount('#dashboardApp');
   </script>
 </body>
