@@ -19,12 +19,16 @@ DELTA_AD_PROJECT/
 │   └── student_dashboard.html      # Student dashboard
 ├── css/
 │   ├── login.css                   # Login UI & vector SVG styling
-│   └── dashboard.css               # Shared dashboard, drawer & table styling
+│   ├── dashboard.css               # Shared dashboard, drawer & table styling
+│   └── resource_utilization.css    # Styling for Room & Time-Slot Utilization views
 └── js/
     ├── login.js                    # Two-step TTMS authentication & role routing
     ├── logout.js                   # Session guard, route protection & logout modal (US002)
-    └── dashboard.js                # Vue 3 app & live TTMS AJAX data fetching
+    ├── dashboard.js                # Vue 3 app & live TTMS AJAX data fetching
     ├── timetable.js                # Logic for the Basic Timetable Viewer
+    ├── resource-utilization-service.js  # Shared TTMS fetch, 15-min cache & utilization logic
+    ├── room-utilization.js         # Vue 3 component for View Room Utilization (UC012)
+    └── time-slot-utilization.js    # Vue 3 component for View Time-Slot Utilization (UC013)
 ```
 
 ## How to Run the System
@@ -108,6 +112,7 @@ In addition to the full dashboards, the system features a dedicated, mobile-firs
 * **Timetable List & Calendar Views:** Switch between **List View** (day grouping across Sunday–Saturday, merged consecutive time slots, day filter, and search) and **Calendar View** (monthly calendar with class indicators, date selection, search filtering, and a daily class timeline).
 * **Sesi & Semester, Courses, and Venues:** Browse academic sessions/semesters, search courses by session/semester and keyword, and filter venues by faculty (`FSKSM`, `FS`, `FKE`, `FKM`, `FKA`, `FABU`, `FM`, or `ALL`).
 * **Consistent Mobile Shell:** Keeps the navigation drawer contained inside the mobile frame with a fixed top bar, sub-navbar, and bottom bar while allowing long content to scroll cleanly.
+* **Resource Utilization Module (Admin Only):** Dedicated **Room Utilization** (UC012) and **Time-Slot Utilization** (UC013) pages using live TTMS `ruang` and `jadual_ruang` JSON data, with Google Charts visualization for time-slot occupancy, room timetable drill-down, `sessionStorage` caching (15 min), and full Loading / No Data / Error states.
 
 ## How to Access & Use
 1. Log in through the login flow so session details (`ttms_session` and/or `userRole`) are stored in `sessionStorage`.
