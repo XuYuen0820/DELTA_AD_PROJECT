@@ -498,27 +498,6 @@
         </div>
       </div>
 
-      <!-- Resource Utilization Module (UC012 & UC013) -->
-      <room-utilization-view
-        v-if="activePage === 'Room Utilization'"
-        v-bind:session-id="sessionId"
-        v-bind:default-sesi="sesi"
-        v-bind:default-semester="semester"
-        v-bind:sessem-list="sessemList"
-        v-bind:default-faculty="selectedFaculty"
-        @back-to-dashboard="navigateModule('My Dashboard')"
-      ></room-utilization-view>
-
-      <time-slot-utilization-view
-        v-if="activePage === 'Time-Slot Utilization'"
-        v-bind:session-id="sessionId"
-        v-bind:default-sesi="sesi"
-        v-bind:default-semester="semester"
-        v-bind:sessem-list="sessemList"
-        v-bind:default-faculty="selectedFaculty"
-        @back-to-dashboard="navigateModule('My Dashboard')"
-      ></time-slot-utilization-view>
-
       <!-- Clash Detection Module (UC014) -->
       <clash-detection-view
         v-if="activePage === 'Venue Clash Detection'"
