@@ -68,8 +68,6 @@ const dashboardApp = Vue.createApp({
         { label: "Sesi & Semester", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Courses", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Venues", roles: ["Student", "Lecturer", "Admin"] },
-        { label: "Room Utilization", roles: ["Admin"] },
-        { label: "Time-Slot Utilization", roles: ["Admin"] },
         { label: "Venue Clash Detection", roles: ["Admin"] }
       ]
     };
