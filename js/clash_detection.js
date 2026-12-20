@@ -1,4 +1,4 @@
-
+/*
 const ClashDetectionView = {
   name: "ClashDetectionView",
 
@@ -970,3 +970,4 @@ const ClashDetectionView = {
 };
 
 export { ClashDetectionView };
+*/
