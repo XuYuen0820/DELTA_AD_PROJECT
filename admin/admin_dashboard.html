@@ -150,7 +150,7 @@
               <small>List &amp; Calendar view</small>
             </button>
             <button type="button" class="quick-tile" v-on:click="navigateModule('Timetable Analysis')">
-              <strong>📊 Analysis</strong>
+              <strong>📊 Timetable Analysis</strong>
               <small>Workload &amp; Quality</small>
             </button>
             <button type="button" class="quick-tile" v-on:click="navigateModule('Room Utilization')">
@@ -174,7 +174,7 @@
               <small>Filter rooms by faculty</small>
             </button>
             <button type="button" class="quick-tile" v-on:click="navigateModule('Courses')">
-              <strong>📖 Subjek View</strong>
+              <strong>📖 Course List</strong>
               <small>{{ coursesList.length }} subjects table</small>
             </button>
           </div>
@@ -498,17 +498,6 @@
         </div>
       </div>
 
-      <!-- Clash Detection Module (UC014) -->
-      <clash-detection-view
-        v-if="activePage === 'Venue Clash Detection'"
-        v-bind:session-id="sessionId"
-        v-bind:default-sesi="sesi"
-        v-bind:default-semester="semester"
-        v-bind:sessem-list="sessemList"
-        v-bind:default-faculty="selectedFaculty"
-        v-bind:timetable-entries="timetableEntries"
-        @back-to-dashboard="navigateModule('My Dashboard')"
-      ></clash-detection-view>
     </main>
 
     <div class="bottom-navy-bar"></div>
