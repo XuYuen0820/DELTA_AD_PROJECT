@@ -53,8 +53,6 @@ const dashboardApp = Vue.createApp({
       timetableEntries: [],
       facultyTimetable: [],
 
-      chartInstances: {},
-
       monthNames: MONTH_NAMES,
       currentYear: new Date().getFullYear(),
       currentMonth: new Date().getMonth(),
@@ -64,7 +62,8 @@ const dashboardApp = Vue.createApp({
         { label: "My Dashboard", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Timetable", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Timetable Analysis", roles: ["Admin"] },
-        { label: "Resource Utilization", roles: ["Admin"] },
+        { label: "Room Utilization", roles: ["Admin"] },
+        { label: "Time-Slot Utilization", roles: ["Admin"] },
         { label: "Clash Detection", roles: ["Admin"] },
         { label: "Sesi & Semester", roles: ["Student", "Lecturer", "Admin"] },
         { label: "Courses", roles: ["Student", "Lecturer", "Admin"] },
@@ -253,7 +252,6 @@ const dashboardApp = Vue.createApp({
       };
     },
 
-    
     timeSlotUtilization() {
       const hours = {};
       for (let m = 2; m <= 12; m++) hours[m] = { masa: m, label: TTMS_SLOT_START[m], count: 0 };
@@ -316,7 +314,7 @@ const dashboardApp = Vue.createApp({
       return Math.min(100, Math.round((usedSlots / totalCapacity) * 100));
     },
 
-    // --- MODULE 4: CLASH DETECTION (ADMIN ONLY) ---
+    
     detectedClashes() {
       const clashes = [];
       const list = this.facultyTimetable;
@@ -527,11 +525,10 @@ const dashboardApp = Vue.createApp({
           this.timetableEntries = this.facultyTimetable;
           localStorage.setItem(cacheKey, JSON.stringify(this.facultyTimetable));
         } else {
-          
           await this.buildPersonalTimetable(bundle.enrolledList, courseLookup);
         }
 
-        if (this.timetableEntries.length === 0) this.loadFallbackDatasets();
+        if (this.timetableEntries.length === 0 && this.userRole === "Admin") this.loadFallbackDatasets();
         this.renderActiveModuleCharts();
       } catch (err) {
         console.error("loadInitialData error:", err);
@@ -543,7 +540,11 @@ const dashboardApp = Vue.createApp({
     },
 
     async buildPersonalTimetable(enrolled, courseLookup) {
-      if (!Array.isArray(enrolled) || enrolled.length === 0) return;
+      if (!Array.isArray(enrolled) || enrolled.length === 0) {
+        this.registeredCourses = [];
+        this.timetableEntries = [];
+        return;
+      }
 
       const hasSessem = enrolled.some((c) => c.sesi && c.semester);
       const latestSesi = (hasSessem && enrolled[0].sesi) || this.sesi;
@@ -557,15 +558,15 @@ const dashboardApp = Vue.createApp({
           )
         : enrolled;
 
-      this.registeredCourses = currentCourses.map((c) => ({
+      
+      const schedulable = currentCourses.filter((c) => c.kod_subjek && c.seksyen);
+
+      this.registeredCourses = schedulable.map((c) => ({
         ...c,
-        kod_subjek: c.kod_subjek || c.domain || "N/A",
-        nama_subjek: c.nama_subjek || courseLookup[c.kod_subjek] || c.kod_subjek || "Course",
-        kredit: Number(c.kredit ?? (c.kod_subjek ? String(c.kod_subjek).slice(-1) : 0)) || 0
+        nama_subjek: c.nama_subjek || courseLookup[c.kod_subjek] || c.kod_subjek,
+        kredit: Number(c.kredit ?? String(c.kod_subjek).slice(-1)) || 0
       }));
 
-      
-      const schedulable = currentCourses.filter((c) => c.kod_subjek);
       if (schedulable.length === 0) {
         this.timetableEntries = [];
         return;
@@ -651,34 +652,32 @@ const dashboardApp = Vue.createApp({
       }
     },
 
-    renderChart(canvasId, type, labels, datasetLabel, dataValues, color = "#2563eb") {
+    renderChart(elementId, type, labels, datasetLabel, dataValues, color = "#2563eb") {
       this.$nextTick(() => {
-        const ctx = document.getElementById(canvasId);
-        if (!ctx || typeof Chart === "undefined") return;
-        if (this.chartInstances[canvasId]) this.chartInstances[canvasId].destroy();
+        const container = document.getElementById(elementId);
+        if (!container || typeof google === "undefined" || !google.charts) return;
 
-        this.chartInstances[canvasId] = new Chart(ctx, {
-          type,
-          data: {
-            labels,
-            datasets: [
-              {
-                label: datasetLabel,
-                data: dataValues,
-                backgroundColor: color,
-                borderColor: color,
-                borderRadius: 6,
-                fill: type === "line" ? false : true
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true } }
-          }
-        });
+        const draw = () => {
+          const rows = [["Item", datasetLabel, { role: "style" }]];
+          labels.forEach((lbl, idx) => {
+            rows.push([lbl, Number(dataValues[idx]) || 0, color]);
+          });
+          const data = google.visualization.arrayToDataTable(rows);
+          const options = {
+            legend: { position: "none" },
+            chartArea: { left: 42, top: 16, width: "84%", height: "72%" },
+            colors: [color],
+            vAxis: { minValue: 0 }
+          };
+          const chart =
+            type === "line"
+              ? new google.visualization.LineChart(container)
+              : new google.visualization.ColumnChart(container);
+          chart.draw(data, options);
+        };
+
+        google.charts.load("current", { packages: ["corechart"] });
+        google.charts.setOnLoadCallback(draw);
       });
     },
 
@@ -693,24 +692,6 @@ const dashboardApp = Vue.createApp({
           "Weekly Hours",
           top.map((c) => c.totalSlots),
           "#1d4ed8"
-        );
-      } else if (this.activePage === "Resource Utilization") {
-        this.renderChart(
-          "timeslotChart",
-          "line",
-          this.timeSlotUtilization.map((t) => t.label),
-          "Active Classes",
-          this.timeSlotUtilization.map((t) => t.count),
-          "#0284c7"
-        );
-        const topRooms = this.roomUtilizationStats.slice(0, 8);
-        this.renderChart(
-          "roomUtilChart",
-          "bar",
-          topRooms.map((r) => r.kod_ruang),
-          "Utilization %",
-          topRooms.map((r) => r.pct),
-          "#16a34a"
         );
       }
     },

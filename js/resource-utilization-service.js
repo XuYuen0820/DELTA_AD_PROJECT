@@ -111,8 +111,13 @@ function writeCache(storageKey, data) {
   }
 }
 
-// VenueDA: get session list & room list (cached by faculty)
-export function getSesiSemesters() {
+// VenueDA: get session list & room list via shared js/api.js (window.TTMSApi)
+export function getSesiSemesters(forceRefresh = false) {
+  if (typeof window !== "undefined" && window.TTMSApi) {
+    return window.TTMSApi.getSesiSemester(forceRefresh).then((res) =>
+      Array.isArray(res && res.data) ? res.data : []
+    );
+  }
   return fetchJson(TTMS_URL + "?entity=sesisemester").then((data) =>
     Array.isArray(data) ? data : []
   );
@@ -122,16 +127,18 @@ export function getVenues(kod_fakulti = "FSKSM", forceRefresh = false) {
   const key = kod_fakulti || "FSKSM";
   if (!forceRefresh && venuesCache[key]) return Promise.resolve(venuesCache[key]);
 
-  const stored = !forceRefresh ? readCache("ru_venues_" + key) : null;
-  if (stored) {
-    venuesCache[key] = stored;
-    return Promise.resolve(stored);
-  }
+  const request =
+    typeof window !== "undefined" && window.TTMSApi
+      ? window.TTMSApi.getVenues(key, forceRefresh).then((res) => (res ? res.data : []))
+      : (() => {
+          const stored = !forceRefresh ? readCache("ru_venues_" + key) : null;
+          if (stored) return Promise.resolve(stored);
+          let url = TTMS_URL + "?entity=ruang";
+          if (key !== "ALL") url += "&kod_fakulti=" + encodeURIComponent(key);
+          return fetchJson(url);
+        })();
 
-  let url = TTMS_URL + "?entity=ruang";
-  if (key !== "ALL") url += "&kod_fakulti=" + encodeURIComponent(key);
-
-  return fetchJson(url).then((data) => {
+  return request.then((data) => {
     if (!Array.isArray(data)) return [];
     const seen = new Set();
     const rooms = [];
@@ -142,21 +149,25 @@ export function getVenues(kod_fakulti = "FSKSM", forceRefresh = false) {
       }
     }
     venuesCache[key] = rooms;
-    writeCache("ru_venues_" + key, rooms);
+    if (typeof window === "undefined" || !window.TTMSApi) writeCache("ru_venues_" + key, rooms);
     return rooms;
   });
 }
 
-// RoomScheduleDA: get room schedule (jadual_ruang)
-export function getRoomSchedules(sesi, semester, kod_ruang) {
-  const url =
-    TTMS_URL +
-    "?entity=jadual_ruang" +
-    "&sesi=" + encodeURIComponent(sesi) +
-    "&semester=" + encodeURIComponent(semester) +
-    "&kod_ruang=" + encodeURIComponent(kod_ruang);
+// RoomScheduleDA: get room schedule (jadual_ruang) via shared js/api.js (window.TTMSApi)
+export function getRoomSchedules(sesi, semester, kod_ruang, forceRefresh = false) {
+  const request =
+    typeof window !== "undefined" && window.TTMSApi
+      ? window.TTMSApi.getRoomSchedule(sesi, semester, kod_ruang, forceRefresh).then((res) => (res ? res.data : []))
+      : fetchJson(
+          TTMS_URL +
+            "?entity=jadual_ruang" +
+            "&sesi=" + encodeURIComponent(sesi) +
+            "&semester=" + encodeURIComponent(semester) +
+            "&kod_ruang=" + encodeURIComponent(kod_ruang)
+        );
 
-  return fetchJson(url).then((data) => {
+  return request.then((data) => {
     if (!Array.isArray(data)) return [];
     const list = [];
 
@@ -232,7 +243,7 @@ async function loadFacultySchedules(sesi, semester, kod_fakulti = "FSKSM", force
       while (nextIdx < rooms.length) {
         const room = rooms[nextIdx++];
         try {
-          const list = await getRoomSchedules(sesi, semester, room.kod_ruang);
+          const list = await getRoomSchedules(sesi, semester, room.kod_ruang, forceRefresh);
           schedulesByRoom[room.kod_ruang] = list;
           for (const item of list) allSchedules.push(item);
         } catch {

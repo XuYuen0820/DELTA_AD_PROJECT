@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UTM Timetable System — Admin Dashboard</title>
   <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/resource_utilization.css">
 </head>
 <body>
   <div id="dashboardApp" class="mobile-shell admin-shell">
@@ -152,9 +153,13 @@
               <strong>📊 Analysis</strong>
               <small>Workload &amp; Quality</small>
             </button>
-            <button type="button" class="quick-tile" v-on:click="navigateModule('Resource Utilization')">
-              <strong>📈 Utilization</strong>
-              <small>Rooms &amp; Time-slots</small>
+            <button type="button" class="quick-tile" v-on:click="navigateModule('Room Utilization')">
+              <strong>🏫 Room Utilization</strong>
+              <small>Room usage rates</small>
+            </button>
+            <button type="button" class="quick-tile" v-on:click="navigateModule('Time-Slot Utilization')">
+              <strong>⏱️ Time-Slot Utilization</strong>
+              <small>Hourly occupancy chart</small>
             </button>
             <button type="button" class="quick-tile" v-on:click="navigateModule('Clash Detection')">
               <strong>⚠️ Clash Detection</strong>
@@ -322,11 +327,17 @@
 
         <div class="white-card">
           <h3 class="section-heading">Course Workload (Top 8 Courses)</h3>
-          <div style="height:220px;position:relative;"><canvas id="workloadChart"></canvas></div>
+          <div id="workloadChart" style="height:220px;width:100%;"></div>
         </div>
 
         <div class="filter-bar">
-          <input type="text" v-model="searchQuery" class="search-input" placeholder="Filter course workload..." />
+          <input
+            type="text"
+            v-model="searchQuery"
+            v-on:input="renderActiveModuleCharts()"
+            class="search-input"
+            placeholder="Filter course workload..."
+          />
         </div>
         <div class="table-wrapper">
           <table class="data-table">
@@ -347,31 +358,23 @@
       </div>
 
       
-      <div v-if="activePage === 'Resource Utilization'">
-        <div class="white-card">
-          <h3 class="section-heading">Time-Slot Utilization</h3>
-          <div style="height:200px;position:relative;"><canvas id="timeslotChart"></canvas></div>
-        </div>
+      <room-utilization-view
+        v-if="activePage === 'Room Utilization'"
+        v-bind:default-sesi="sesi"
+        v-bind:default-semester="semester"
+        v-bind:sessem-list="sessemList"
+        v-bind:default-faculty="selectedFaculty"
+        v-on:back-to-dashboard="navigateModule('My Dashboard')"
+      ></room-utilization-view>
 
-        <div class="white-card">
-          <h3 class="section-heading">Room Utilization (%)</h3>
-          <div style="height:220px;position:relative;"><canvas id="roomUtilChart"></canvas></div>
-        </div>
-
-        <div class="table-wrapper">
-          <table class="data-table">
-            <thead><tr><th>Room</th><th>Cap.</th><th>Hours</th><th>Usage</th></tr></thead>
-            <tbody>
-              <tr v-for="r in roomUtilizationStats" v-bind:key="r.kod_ruang">
-                <td><span class="code-pill">{{ r.kod_ruang }}</span><br>{{ r.nama_ruang }}</td>
-                <td>{{ r.kapasiti }}</td>
-                <td>{{ r.usedSlots }}</td>
-                <td><strong>{{ r.pct }}%</strong></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <time-slot-utilization-view
+        v-if="activePage === 'Time-Slot Utilization'"
+        v-bind:default-sesi="sesi"
+        v-bind:default-semester="semester"
+        v-bind:sessem-list="sessemList"
+        v-bind:default-faculty="selectedFaculty"
+        v-on:back-to-dashboard="navigateModule('My Dashboard')"
+      ></time-slot-utilization-view>
 
       
       <div v-if="activePage === 'Clash Detection'">
@@ -541,20 +544,18 @@
   </div>
 
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://www.gstatic.com/charts/loader.js"></script>
   <script src="../js/api.js"></script>
   <script src="../js/logout.js"></script>
   <script>window.DEFER_DASHBOARD_MOUNT = true;</script>
   <script src="../js/dashboard.js"></script>
   <script type="module">
-    import RoomUtilizationView from '../js/room-utilization.js';
-    import TimeSlotUtilizationView from '../js/time-slot-utilization.js';
-    import { ClashDetectionView } from "../js/clash_detection.js";
+    import RoomUtilizationView from "../js/room-utilization.js";
+    import TimeSlotUtilizationView from "../js/time-slot-utilization.js";
 
-    window.dashboardApp.component('room-utilization-view', RoomUtilizationView);
-    window.dashboardApp.component('time-slot-utilization-view', TimeSlotUtilizationView);
-    window.dashboardApp.component('clash-detection-view', ClashDetectionView);
-    window.dashboardApp.mount('#dashboardApp');
+    window.dashboardApp.component("room-utilization-view", RoomUtilizationView);
+    window.dashboardApp.component("time-slot-utilization-view", TimeSlotUtilizationView);
+    window.dashboardApp.mount("#dashboardApp");
   </script>
 </body>
 </html>
