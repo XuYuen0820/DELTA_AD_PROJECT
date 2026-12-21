@@ -178,14 +178,20 @@ export default {
       const grid = {};
       if (!this.selectedRoom) return grid;
       const scheds = this.schedulesByRoom[this.selectedRoom.kod_ruang] || [];
+      const dates = this.weekIsoDates;
       for (const s of scheds) {
+        const cellDate = dates[s.hari];
+        if (cellDate) {
+          if (s.tarikh_mula && cellDate < s.tarikh_mula) continue;
+          if (s.tarikh_tamat && cellDate > s.tarikh_tamat) continue;
+        }
         const key = s.hari + "-" + s.masa;
         if (!grid[key]) grid[key] = s;
       }
       return grid;
     },
 
-    weekDates() {
+    weekIsoDates() {
       const now = new Date();
       const sunday = new Date(now);
       sunday.setDate(now.getDate() - now.getDay() + this.weekOffset * 7);
@@ -194,9 +200,18 @@ export default {
         const d = new Date(sunday);
         d.setDate(sunday.getDate() + i);
         map[i + 1] =
-          String(d.getDate()).padStart(2, "0") + "/" +
-          String(d.getMonth() + 1).padStart(2, "0") + "/" +
-          String(d.getFullYear()).slice(-2);
+          d.getFullYear() + "-" +
+          String(d.getMonth() + 1).padStart(2, "0") + "-" +
+          String(d.getDate()).padStart(2, "0");
+      }
+      return map;
+    },
+
+    weekDates() {
+      const map = {};
+      for (let h = 1; h <= 7; h++) {
+        const [y, m, d] = this.weekIsoDates[h].split("-");
+        map[h] = d + "/" + m + "/" + y.slice(-2);
       }
       return map;
     }

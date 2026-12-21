@@ -23,6 +23,7 @@ export default {
       sortBy: "rate-desc", // 'rate-desc' | 'rate-asc' | 'name-asc'
 
       roomUtilizations: [],
+      dateRange: null,
       viewState: "loading", // 'loading' | 'ready' | 'empty' | 'error'
       loadingProgress: "",
       errorMessage: "",
@@ -107,10 +108,18 @@ export default {
         }
       };
 
-      analyzeRoomUtilization(this.selectedSesi, this.selectedSemester, this.selectedFaculty, forceRefresh, onProgress)
+      analyzeRoomUtilization(
+        this.selectedSesi,
+        this.selectedSemester,
+        this.selectedFaculty,
+        forceRefresh,
+        onProgress,
+        this.effectiveSessemList
+      )
         .then((res) => {
           if (token !== this.requestToken) return;
           this.roomUtilizations = res.roomUtilizations;
+          this.dateRange = res.dateRange || null;
 
           if (!res.roomUtilizations.length || res.totalSchedules === 0) {
             this.viewState = "empty";
@@ -232,6 +241,9 @@ export default {
 
   <!-- Normal View: Summary Metrics + Clean User-Friendly Room Table -->
   <div v-else>
+    <div v-if="dateRange" class="ru-search-meta">
+      Semester period: <strong>{{ dateRange.start }}</strong> – <strong>{{ dateRange.end }}</strong> (avg/week)
+    </div>
     <div class="ru-summary-grid">
       <div class="ru-metric-card">
         <span class="ru-metric-label">Average</span>
@@ -277,7 +289,7 @@ export default {
         <thead>
           <tr>
             <th>Room</th>
-            <th style="width: 128px;">Usage</th>
+            <th style="width: 136px;">Usage</th>
           </tr>
         </thead>
         <tbody>

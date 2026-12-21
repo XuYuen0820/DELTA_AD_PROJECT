@@ -198,6 +198,8 @@ export function getRoomSchedules(sesi, semester, kod_ruang, forceRefresh = false
         kod_ruang: String(s.kod_ruang || kod_ruang).trim(),
         hari,
         masa,
+        tarikh_mula: String(s.tarikh_mula || "").trim(),
+        tarikh_tamat: String(s.tarikh_tamat || "").trim(),
         kod_subjek: kodSubjek,
         seksyen,
         bil_pelajar: bilPelajar,
@@ -213,7 +215,7 @@ export function getRoomSchedules(sesi, semester, kod_ruang, forceRefresh = false
 // Fetch rooms + all room schedules with a sliding worker pool + sessionStorage cache
 async function loadFacultySchedules(sesi, semester, kod_fakulti = "FSKSM", forceRefresh = false, onProgress = null) {
   const key = sesi + "|" + semester + "|" + kod_fakulti;
-  const storageKey = "ru_data_" + key;
+  const storageKey = "ru_data_v2_" + key;
 
   if (!forceRefresh && datasetCache[key]) return datasetCache[key];
 
@@ -278,8 +280,52 @@ async function loadFacultySchedules(sesi, semester, kod_fakulti = "FSKSM", force
   }
 }
 
+// Date helpers for session-semester bounded Room Utilization
+function parseIsoDate(str) {
+  if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+  const [y, m, d] = str.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return Number.isNaN(dt.getTime()) ? null : dt;
+}
+
+function getSemesterDateRange(sessemList, sesi, semester) {
+  if (!Array.isArray(sessemList)) return null;
+  const match = sessemList.find(
+    (item) => item && item.sesi === sesi && String(item.semester) === String(semester)
+  );
+  if (!match) return null;
+  const start = parseIsoDate(String(match.tarikh_mula || "").trim());
+  const end = parseIsoDate(String(match.tarikh_tamat || "").trim());
+  if (!start || !end || start > end) return null;
+
+  let totalDays = 0;
+  let weekdayDays = 0;
+  for (let t = start.getTime(); t <= end.getTime(); t += 86400000) {
+    totalDays++;
+    const dow = new Date(t).getUTCDay();
+    if (dow >= 1 && dow <= 5) weekdayDays++;
+  }
+
+  return {
+    start,
+    end,
+    startStr: String(match.tarikh_mula).trim(),
+    endStr: String(match.tarikh_tamat).trim(),
+    totalDays,
+    weekdayDays
+  };
+}
+
 // AnalyticsController: Room Utilization (UC012)
-export async function analyzeRoomUtilization(sesi, semester, kod_fakulti = "FSKSM", forceRefresh = false, onProgress = null) {
+// Counts unique daily slots (YYYY-MM-DD + masa) bounded by sesisemester tarikh_mula..tarikh_tamat
+export async function analyzeRoomUtilization(
+  sesi,
+  semester,
+  kod_fakulti = "FSKSM",
+  forceRefresh = false,
+  onProgress = null,
+  sessemList = null
+) {
   const { rooms, schedulesByRoom, allSchedules } = await loadFacultySchedules(
     sesi,
     semester,
@@ -288,15 +334,73 @@ export async function analyzeRoomUtilization(sesi, semester, kod_fakulti = "FSKS
     onProgress
   );
 
-  // 16 slots x 5 days = 80h/week, or 16 x 7 = 112h/week when >5 days have bookings
-  const activeDays = new Set(allSchedules.map((s) => s.hari));
-  const availableHours = activeDays.size > 5 ? 112 : 80;
+  let semRange = getSemesterDateRange(sessemList, sesi, semester);
+  if (!semRange) {
+    const fetchedList = await getSesiSemesters(false).catch(() => []);
+    semRange = getSemesterDateRange(fetchedList, sesi, semester);
+  }
+
+  const activeDays = new Set();
+  const bookedSlotsByRoom = {};
+  let totalInRangeSlots = 0;
+
+  if (semRange) {
+    const semStartMs = semRange.start.getTime();
+    const semEndMs = semRange.end.getTime();
+
+    for (const room of rooms) {
+      const list = schedulesByRoom[room.kod_ruang] || [];
+      const uniqueDailySlots = new Set();
+
+      for (const s of list) {
+        const rs = parseIsoDate(s.tarikh_mula);
+        const re = parseIsoDate(s.tarikh_tamat);
+        const startMs = Math.max((rs || re || semRange.start).getTime(), semStartMs);
+        const endMs = Math.min((re || rs || semRange.end).getTime(), semEndMs);
+        if (startMs > endMs) continue;
+
+        const targetDow = s.hari - 1; // TTMS 1=Sun..7=Sat -> JS 0=Sun..6=Sat
+        const startDow = new Date(startMs).getUTCDay();
+        const offset = (targetDow - startDow + 7) % 7;
+
+        for (let t = startMs + offset * 86400000; t <= endMs; t += 7 * 86400000) {
+          const dateKey = new Date(t).toISOString().slice(0, 10);
+          uniqueDailySlots.add(dateKey + "-" + s.masa);
+          activeDays.add(s.hari);
+        }
+      }
+
+      bookedSlotsByRoom[room.kod_ruang] = uniqueDailySlots.size;
+      totalInRangeSlots += uniqueDailySlots.size;
+    }
+  } else {
+    for (const s of allSchedules) activeDays.add(s.hari);
+    for (const room of rooms) {
+      const list = schedulesByRoom[room.kod_ruang] || [];
+      const uniqueSlots = new Set(list.map((s) => s.hari + "-" + s.masa));
+      bookedSlotsByRoom[room.kod_ruang] = uniqueSlots.size;
+      totalInRangeSlots += uniqueSlots.size;
+    }
+  }
+
+  // 16 slots/day across semester days (all days if weekend bookings exist, else weekdays only)
+  const hasWeekend = activeDays.has(1) || activeDays.has(7);
+  const weeklyAvailableHours = semRange
+    ? (hasWeekend ? 112 : 80)
+    : activeDays.size > 5 ? 112 : 80;
+  const semesterAvailableHours = semRange
+    ? (hasWeekend ? semRange.totalDays : semRange.weekdayDays) * 16
+    : weeklyAvailableHours;
+  const totalWeeks = semRange ? semRange.totalDays / 7 : 1;
 
   const roomUtilizations = rooms.map((room) => {
-    const list = schedulesByRoom[room.kod_ruang] || [];
-    const uniqueSlots = new Set(list.map((s) => s.hari + "-" + s.masa));
-    const bookedHours = uniqueSlots.size;
-    const rate = Math.min(100, Math.round((bookedHours / availableHours) * 100));
+    const semesterBookedHours = bookedSlotsByRoom[room.kod_ruang] || 0;
+    const rate = semesterAvailableHours > 0
+      ? Math.min(100, Math.round((semesterBookedHours / semesterAvailableHours) * 100))
+      : 0;
+    const bookedHours = semRange
+      ? Number((semesterBookedHours / totalWeeks).toFixed(1))
+      : semesterBookedHours;
     const shortName = String(room.nama_ruang_singkatan || room.nama_singkatan || "").trim();
 
     return {
@@ -307,20 +411,23 @@ export async function analyzeRoomUtilization(sesi, semester, kod_fakulti = "FSKS
       jenis: room.jenis || "",
       kapasiti: Number(room.kapasiti) || 0,
       bookedHours,
-      availableHours,
+      availableHours: weeklyAvailableHours,
+      semesterBookedHours,
+      semesterAvailableHours,
       utilizationRate: rate,
       statusKey: rate > 70 ? "high" : rate >= 30 ? "optimal" : "under",
       statusLabel: rate > 70 ? "High demand" : rate >= 30 ? "Optimal" : "Underutilized"
     };
   });
 
-  roomUtilizations.sort((a, b) => b.utilizationRate - a.utilizationRate || b.bookedHours - a.bookedHours);
+  roomUtilizations.sort((a, b) => b.utilizationRate - a.utilizationRate || b.semesterBookedHours - a.semesterBookedHours);
 
   return {
     roomUtilizations,
     summaryMetrics: computeRoomSummary(roomUtilizations),
-    totalSchedules: allSchedules.length,
-    availableHours
+    totalSchedules: totalInRangeSlots,
+    availableHours: weeklyAvailableHours,
+    dateRange: semRange ? { start: semRange.startStr, end: semRange.endStr, totalDays: semRange.totalDays } : null
   };
 }
 
