@@ -130,8 +130,7 @@
               <span class="day-label">{{ roomUtilizationPct }}% Room Usage</span>
             </div>
             <div class="course-title">
-              {{ detectedClashes.length > 0 ? detectedClashes[0].venue + ' (' + detectedClashes[0].courseA + ' vs ' + detectedClashes[0].courseB + ')' : 'No active venue conflicts detected' }}
-            </div>
+              {{ detectedClashes.length > 0 ? detectedClashes[0].venue + ' (' + detectedClashes[0].classes.length + ' conflicting classes)' : 'No active venue conflicts detected' }}            </div>
             <div class="meta-line">
               <span>🏫</span>
               <span>{{ venuesList.length }} {{ selectedFaculty }} venues monitored</span>
@@ -384,20 +383,49 @@
 
         <div class="table-wrapper">
           <table class="data-table">
-            <thead><tr><th>Venue</th><th>Day &amp; Time</th><th>Course A</th><th>Course B</th></tr></thead>
-            <tbody>
-              <tr v-for="(cl, idx) in detectedClashes" v-bind:key="idx">
-                <td><span class="code-pill">{{ cl.venue }}</span></td>
-                <td>{{ cl.dayName }}<br><small>{{ cl.timeOverlap }}</small></td>
-                <td>{{ cl.courseA }}</td>
-                <td>{{ cl.courseB }}</td>
+            <thead>
+              <tr>
+                <th>Venue</th>
+                <th>Day &amp; Time</th>
+                <th>Conflicting Classes</th>
               </tr>
+            </thead>
+
+            <tbody>
+              <tr
+                v-for="(cl, idx) in detectedClashes"
+                v-bind:key="idx"
+              >
+                <td>
+                  <span class="code-pill">{{ cl.venue }}</span>
+                </td>
+
+                <td>
+                  <strong>{{ cl.dayName }}</strong>
+                  <br>
+                  <small>{{ cl.timeOverlap }}</small>
+                </td>
+
+                <td>
+                  <div
+                    v-for="(course, courseIdx) in cl.classes"
+                    v-bind:key="courseIdx"
+                    style="margin-bottom: 5px;"
+                  >
+                    <span>{{ course }}</span>
+                  </div>
+                </td>
+              </tr>
+
               <tr v-if="detectedClashes.length === 0">
-                <td colspan="4" class="empty-state">No timetable clashes detected.</td>
+                <td colspan="3" class="empty-state">
+                  No timetable clashes detected.
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
+
       </div>
 
       
@@ -512,6 +540,17 @@
   <script type="module">
     import RoomUtilizationView from "../js/room-utilization.js";
     import TimeSlotUtilizationView from "../js/time-slot-utilization.js";
+
+    import {
+      normalizeAndMergeSlots,
+      detectRegularClassClashes
+    } from "../js/clash_detection.js";
+
+    // Make clash detection functions accessible to dashboard.js
+    window.ClashDetection = {
+      normalizeAndMergeSlots,
+      detectRegularClassClashes
+    };
 
     window.dashboardApp.component("room-utilization-view", RoomUtilizationView);
     window.dashboardApp.component("time-slot-utilization-view", TimeSlotUtilizationView);

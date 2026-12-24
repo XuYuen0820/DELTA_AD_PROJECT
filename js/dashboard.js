@@ -212,42 +212,140 @@ const dashboardApp = Vue.createApp({
         .sort((a, b) => b.totalSlots - a.totalSlots);
     },
 
+    
     timetableQualityScore() {
-      if (!this.facultyTimetable.length) {
-        return { score: 100, label: "Optimal", peakPct: 0, lateCount: 0, issues: [] };
+      const timetable = this.facultyTimetable || [];
+
+      if (timetable.length === 0) {
+        return {
+          score: 100,
+          label: "No Data",
+          peakPct: 0,
+          latePct: 0,
+          clashCount: 0,
+          totalSlots: 0,
+          issues: []
+        };
       }
-      let score = 100;
+
+      // 1. Calculate total scheduled class slots
+      const totalSlots = timetable.reduce((sum, slot) => {
+        return sum + Math.max(
+          0,
+          Number(slot.endMasa) - Number(slot.startMasa) + 1
+        );
+      }, 0);
+
+      if (totalSlots === 0) {
+        return {
+          score: 100,
+          label: "No Data",
+          peakPct: 0,
+          latePct: 0,
+          clashCount: 0,
+          totalSlots: 0,
+          issues: []
+        };
+      }
+
+      // 2. Calculate peak-hour concentration
+      // Slots 4-6 represent 10:00 AM - 12:50 PM.
+      const peakSlots = timetable.reduce((sum, slot) => {
+        let count = 0;
+
+        for (let m = slot.startMasa; m <= slot.endMasa; m++) {
+          if (m >= 4 && m <= 6) count++;
+        }
+
+        return sum + count;
+      }, 0);
+
+      const peakPct = Math.round((peakSlots / totalSlots) * 100);
+
+      // 3. Calculate evening class concentration
+      // Slot 12 onwards represents classes starting at 6:00 PM or later.
+      const lateSlots = timetable.reduce((sum, slot) => {
+        let count = 0;
+
+        for (let m = slot.startMasa; m <= slot.endMasa; m++) {
+          if (m >= 12) count++;
+        }
+
+        return sum + count;
+      }, 0);
+
+      const latePct = Math.round((lateSlots / totalSlots) * 100);
+
+      // 4. Calculate venue clash penalty
+      const clashCount = this.detectedClashes.length;
+      const clashPenalty = Math.min(45, clashCount * 12);
+
+      // 5. Calculate peak-hour penalty
+      const peakPenalty = Math.min(
+        20,
+        Math.max(0, (peakPct - 35) * 0.5)
+      );
+
+      // 6. Calculate evening class penalty
+      const latePenalty = Math.min(
+        15,
+        Math.max(0, (latePct - 25) * 0.5)
+      );
+
+      // 7. Calculate final score
+      const totalPenalty =
+        clashPenalty + peakPenalty + latePenalty;
+
+      const score = Math.max(
+        0,
+        Math.round(100 - totalPenalty)
+      );
+
+      // 8. Generate assessment issues
       const issues = [];
 
-      const clashCount = this.detectedClashes.length;
       if (clashCount > 0) {
-        const penalty = Math.min(40, clashCount * 10);
-        score -= penalty;
-        issues.push(`${clashCount} venue clash(es) detected (-${penalty})`);
+        issues.push(
+          `${clashCount} venue clash(es) detected (-${clashPenalty.toFixed(1)})`
+        );
       }
 
-      const peakCount = this.facultyTimetable.filter((s) => s.startMasa >= 4 && s.startMasa <= 6).length;
-      const peakPct = Math.round((peakCount / this.facultyTimetable.length) * 100);
-      if (peakPct > 40) {
-        score -= 15;
-        issues.push(`High peak-hour density: ${peakPct}% between 10:00–13:00 (-15)`);
+      if (peakPct > 35) {
+        issues.push(
+          `High peak-hour concentration: ${peakPct}% (-${peakPenalty.toFixed(1)})`
+        );
       }
 
-      const lateCount = this.facultyTimetable.filter((s) => s.endMasa >= 12).length;
-      if (lateCount > 0) {
-        score -= Math.min(15, lateCount * 2);
-        issues.push(`${lateCount} evening session(s) after 18:00`);
+      if (latePct > 25) {
+        issues.push(
+          `High evening class concentration: ${latePct}% (-${latePenalty.toFixed(1)})`
+        );
       }
 
-      score = Math.max(0, score);
+      // 9. Determine quality label
+      let label;
+
+      if (score >= 85) {
+        label = "Excellent";
+      } else if (score >= 70) {
+        label = "Good";
+      } else if (score >= 50) {
+        label = "Needs Attention";
+      } else {
+        label = "Poor";
+      }
+
       return {
         score,
-        label: score >= 85 ? "Excellent" : score >= 70 ? "Good" : "Needs Attention",
+        label,
         peakPct,
-        lateCount,
+        latePct,
+        clashCount,
+        totalSlots,
         issues
       };
     },
+
 
     timeSlotUtilization() {
       const hours = {};
@@ -311,44 +409,11 @@ const dashboardApp = Vue.createApp({
       return Math.min(100, Math.round((usedSlots / totalCapacity) * 100));
     },
 
-    
     detectedClashes() {
-      const clashes = [];
-      const list = this.facultyTimetable;
-      const isValidCourse = (code) => code && code !== "N/A" && code !== "UNKNOWN";
-      const formatCourse = (c) =>
-        c.seksyen && c.seksyen !== "-"
-          ? `${c.kod_subjek} (Sec ${c.seksyen})`
-          : c.kod_subjek;
-
-      for (let i = 0; i < list.length; i++) {
-        const a = list[i];
-        if (!a.kod_ruang || a.kod_ruang === "TBA" || !isValidCourse(a.kod_subjek)) continue;
-
-        for (let j = i + 1; j < list.length; j++) {
-          const b = list[j];
-          if (!b.kod_ruang || b.kod_ruang === "TBA" || !isValidCourse(b.kod_subjek)) continue;
-
-          if (
-            a.kod_ruang === b.kod_ruang &&
-            Number(a.hari) === Number(b.hari) &&
-            a.kod_subjek !== b.kod_subjek &&
-            a.startMasa <= b.endMasa &&
-            b.startMasa <= a.endMasa
-          ) {
-            clashes.push({
-              venue: a.kod_ruang,
-              dayName: TTMS_DAYS[a.hari] || `Day ${a.hari}`,
-              timeOverlap: `${TTMS_SLOT_START[Math.max(a.startMasa, b.startMasa)]} - ${TTMS_SLOT_END[Math.min(a.endMasa, b.endMasa)]}`,
-              courseA: formatCourse(a),
-              courseB: formatCourse(b)
-            });
-          }
-        }
-      }
-
-      return clashes;
-    }
+      return window.ClashDetection.detectRegularClassClashes(
+        this.facultyTimetable
+      );
+    },
   },
 
   mounted() {
@@ -399,79 +464,10 @@ const dashboardApp = Vue.createApp({
     },
 
     normalizeAndMergeSlots(rawSlots, courseNameLookup = {}) {
-      if (!Array.isArray(rawSlots) || rawSlots.length === 0) return [];
-
-      const getSubjectCode = (slot) =>
-        slot.kod_subjek ||
-        (typeof slot.subjek === "object" ? slot.subjek?.kod_subjek : slot.subjek) ||
-        "";
-
-      const getRoomCode = (slot) => {
-        const rawRoom =
-          slot.ruang && typeof slot.ruang === "object"
-            ? slot.ruang.kod_ruang || slot.ruang.nama_singkatan || slot.ruang.nama_ruang || ""
-            : slot.ruang || slot.kod_ruang || "";
-        return String(rawRoom).trim() || "TBA";
-      };
-
-      const sorted = [...rawSlots].sort((a, b) => {
-        if (Number(a.hari) !== Number(b.hari)) return Number(a.hari) - Number(b.hari);
-        const codeA = getSubjectCode(a);
-        const codeB = getSubjectCode(b);
-        if (codeA !== codeB) return codeA.localeCompare(codeB);
-        if (String(a.seksyen || "") !== String(b.seksyen || "")) {
-          return String(a.seksyen || "").localeCompare(String(b.seksyen || ""));
-        }
-        return Number(a.masa) - Number(b.masa);
-      });
-
-      const merged = [];
-      for (const slot of sorted) {
-        const hariNum = Number(slot.hari);
-        const masaNum = Number(slot.masa);
-        if (!hariNum || !masaNum) continue;
-
-        const subjectCode = String(getSubjectCode(slot)).trim();
-        if (!subjectCode || subjectCode === "N/A" || subjectCode === "UNKNOWN") {
-          continue;
-        }
-
-        const roomCode = getRoomCode(slot);
-        const seksyenVal = slot.seksyen ? String(slot.seksyen).trim() : "-";
-        const prev = merged[merged.length - 1];
-
-        if (
-          prev &&
-          prev.kod_subjek === subjectCode &&
-          prev.kod_ruang === roomCode &&
-          prev.seksyen === seksyenVal &&
-          prev.hari === hariNum &&
-          prev.kod_ruang === roomCode &&
-          prev.endMasa + 1 === masaNum
-        ) {
-          prev.endMasa = masaNum;
-          prev.timeLabel = `${TTMS_SLOT_START[prev.startMasa] || "08:00"} - ${TTMS_SLOT_END[masaNum] || "09:50"}`;
-        } else {
-          merged.push({
-            kod_subjek: subjectCode,
-            nama_subjek:
-              slot.nama_subjek ||
-              (typeof slot.subjek === "object" ? slot.subjek?.nama_subjek : "") ||
-              courseNameLookup[subjectCode] ||
-              subjectCode ||
-              "Course Session",
-            nama_pensyarah: slot.nama_pensyarah || "",
-            seksyen: seksyenVal,
-            hari: hariNum,
-            dayName: TTMS_DAYS[hariNum] || "Monday",
-            startMasa: masaNum,
-            endMasa: masaNum,
-            timeLabel: `${TTMS_SLOT_START[masaNum] || "08:00"} - ${TTMS_SLOT_END[masaNum] || "08:50"}`,
-            kod_ruang: roomCode
-          });
-        }
-      }
-      return merged.sort((a, b) => a.hari - b.hari || a.startMasa - b.startMasa);
+      return window.ClashDetection.normalizeAndMergeSlots(
+        rawSlots,
+        courseNameLookup
+      );
     },
 
     async loadInitialData() {
